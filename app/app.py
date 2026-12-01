@@ -4,12 +4,18 @@ from functools import wraps
 from flask import Flask, render_template, request, url_for, redirect, flash, session, abort, send_from_directory, current_app
 
 from dotenv import load_dotenv
+
 from extensions import db
+
 from sqlalchemy.sql import func
 
 import logging as log
+
 from werkzeug.utils import secure_filename, safe_join
 from werkzeug.security import generate_password_hash, check_password_hash
+
+from utils.comprimirPDF import comprimirPDF
+from utils.comprimirImagem import salvarImagemWebp
 
 from dao.nascente.createNascente import inserirNascente
 from dao.nascente.updateNascente import atualizarNascente
@@ -199,7 +205,7 @@ def mapa():
             "latitude": nascente.latitude,
             "longitude": nascente.longitude,
             "descricao": nascente.descricao,
-            "imagem": url_for("static", filename="uploads/" + nascente.imagem),
+            "imagem": nascente.imagem,
             "status": nascente.status,
         }
         for nascente in nascentes
@@ -222,12 +228,7 @@ def cadastrarNascente():
         descricao = request.form["descricao"]
         status = "PENDENTE"
 
-        nomeImagem = secure_filename(imagem.filename)
-        caminhoImagem = os.path.join("uploads", nomeImagem)
-        imagem.save(os.path.join(app.static_folder, caminhoImagem))
-
-        log.info(f"{nomeImagem}")
-        log.info(f"{caminhoImagem}")
+        nomeImagem = salvarImagemWebp(imagem)
 
         nascente = Nascente(endereco,latitude,longitude,nomeImagem,descricao,status)
 
@@ -292,11 +293,7 @@ def editarNascente(id):
 
         if imagem and imagem.filename:
 
-            nomeImagem = secure_filename(imagem.filename)
-            caminhoImagem = os.path.join("uploads",nomeImagem)
-
-            imagem.save(os.path.join(app.static_folder, caminhoImagem))
-
+            nomeImagem = salvarImagemWebp(imagem)
 
 
         if acao == "invalidar":
@@ -442,16 +439,30 @@ def adicionarDocumento(nascente_id):
 
     os.makedirs(diretorio, exist_ok=True)
 
-    caminho = os.path.join(diretorio, nome)
-    arquivo.save(caminho)
+    caminhoOriginal = os.path.join(diretorio, nome)
 
-    documento = DocumentoNascente(nome=nome,caminho=nome,nascente_id=nascente_id)
+    nomeFinal = f"{os.path.splitext(nome)[0]}_c.pdf"
+    caminhoFinal = os.path.join(diretorio, nomeFinal)
+
+    arquivo.save(caminhoOriginal)
+
+    try:
+        comprimirPDF(caminhoOriginal, caminhoFinal)
+        os.remove(caminhoOriginal)
+
+    except Exception:
+        if os.path.isfile(caminhoOriginal):
+            os.remove(caminhoOriginal)
+
+        abort(500)
+
+    documento = DocumentoNascente(nome=nomeFinal,caminho=nomeFinal,nascente_id=nascente_id)
 
     resultado = criarDocumento(documento)
 
     if "erro" in resultado:
-        if os.path.isfile(caminho):
-            os.remove(caminho)
+        if os.path.isfile(caminhoFinal):
+            os.remove(caminhoFinal)
         abort(500)
 
     return redirect(url_for("documentosNascente", nascente_id=nascente_id))

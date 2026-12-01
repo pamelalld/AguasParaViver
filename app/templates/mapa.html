@@ -139,7 +139,7 @@
             const googleMapsURL = `https://www.google.com/maps/search/?api=1&query=${nascente.latitude},${nascente.longitude}`;
             const status = String(nascente.status || '').toUpperCase();
             const imagem = nascente.imagem
-                ? `<img src="${escapeHTML(nascente.imagem)}" alt="Imagem da nascente" onerror="this.style.display='none'" />`
+                ? `<img src="/static/uploads/imagens/${encodeURIComponent(nascente.imagem)}" alt="Imagem da nascente" onerror="this.style.display='none'" />`
                 : '';
             const descricao = nascente.descricao
                 ? `<span class="descricao">${escapeHTML(nascente.descricao)}</span>`

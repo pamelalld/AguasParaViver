@@ -4,7 +4,7 @@
 
 {% macro cartao(nascente, destino) %}
     <a href="{{ destino }}" class="cartao">
-        <img src="{{ url_for('static', filename='uploads/' + nascente.imagem) }}" alt="Imagem da nascente" loading="lazy">
+        <img src="{{ url_for('static', filename='uploads/imagens/' + nascente.imagem) }}" alt="Imagem da nascente" loading="lazy">
         <div class="cartao-corpo">
             <span class="cartao-endereco">{{ nascente.endereco }}</span>
             {% if nascente.descricao %}
