@@ -1,4 +1,6 @@
-from extensions import db, data_atual
+from extensions import db
+from utils.data import dataAtual
+
 
 class VisitaNascente(db.Model):
     __tablename__ = "visitaNascente"
@@ -10,7 +12,7 @@ class VisitaNascente(db.Model):
     dataVisita = db.Column(
         db.DateTime(timezone=True),
         nullable=False,
-        default=data_atual
+        default=dataAtual
     )
 
     imagem = db.Column(db.String(255), nullable=False)

@@ -6,3 +6,5 @@ python-dotenv
 PyMySQL
 cryptography
 gunicorn
+pillow==13.0.0
+pymupdf

@@ -38,7 +38,7 @@
                 <article class="cartao-visita">
                     <h2>{{ visita.dataVisita.strftime("%d/%m/%Y às %H:%M") }}</h2>
                     <div class="visita-corpo">
-                        <img src="{{ url_for('static', filename='uploads/' + visita.imagem) }}" alt="Imagem da visita" loading="lazy">
+                        <img src="{{ url_for('static', filename='uploads/imagens/' + visita.imagem) }}" alt="Imagem da visita" loading="lazy">
                         <div>
                             <p class="rotulo" style="margin:0;">Descrição</p>
                             <p class="visita-texto" style="margin:0;">{{ visita.descricao }}</p>

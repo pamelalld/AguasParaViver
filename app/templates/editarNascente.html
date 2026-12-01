@@ -32,7 +32,7 @@
         <form action="{{ url_for('editarNascente', id=nascente.id) }}" method="POST" enctype="multipart/form-data">
 
             <div class="linha-imagem">
-                <img id="imagemAtual" src="{{ url_for('static', filename='uploads/' + nascente.imagem) }}" alt="Imagem da nascente">
+                <img id="imagemAtual" src="{{ url_for('static', filename='uploads/imagens/' + nascente.imagem) }}" alt="Imagem da nascente">
 
                 <label for="imagem" class="btn-icone" title="Trocar imagem">
                     {{ icone('lapis') }}
