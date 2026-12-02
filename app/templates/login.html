@@ -14,7 +14,7 @@
 
         {% include "_avisos.html" %}
 
-        <form action="{{ url_for('login') }}" method="POST">
+        <form action="{{ url_for('autenticacao.login') }}" method="POST">
             <p class="rotulo" style="text-align:center; font-weight:700; margin:0;">Entrar como:</p>
 
             <div class="chips">
@@ -44,7 +44,7 @@
                 </div>
             </div>
 
-            <p class="link-centro"><a href="{{ url_for('recuperarSenha') }}">Esqueceu sua senha?</a></p>
+            <p class="link-centro"><a href="{{ url_for('autenticacao.recuperarSenha') }}">Esqueceu sua senha?</a></p>
 
             <div class="acoes">
                 <button type="submit" class="btn btn-azul">Entrar</button>
@@ -52,7 +52,7 @@
         </form>
 
         <p class="link-centro">
-            Não tem uma conta? <a href="{{ url_for('cadastro') }}">Cadastre-se</a>
+            Não tem uma conta? <a href="{{ url_for('autenticacao.cadastro') }}">Cadastre-se</a>
         </p>
     </div>
 {% endblock %}

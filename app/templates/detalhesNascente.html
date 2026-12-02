@@ -5,7 +5,7 @@
 
 {% block conteudo %}
     <div class="painel painel-largo">
-        <a class="btn-voltar" href="{{ url_for('painelNascentes') }}" title="Voltar ao painel" aria-label="Voltar ao painel">
+        <a class="btn-voltar" href="{{ url_for('admin.painel') }}" title="Voltar ao painel" aria-label="Voltar ao painel">
             {{ icone('voltar') }}
         </a>
 
@@ -34,9 +34,9 @@
         </dl>
 
         <div class="acoes">
-            <a class="btn btn-azul" href="{{ url_for('editarNascente', nascente_id=nascente.id) }}">Editar</a>
-            <a class="btn btn-azul" href="{{ url_for('historicoNascente', nascente_id=nascente.id) }}">Histórico</a>
-            <a class="btn btn-azul" href="{{ url_for('documentosNascente', nascente_id=nascente.id) }}">Documentos</a>
+            <a class="btn btn-azul" href="{{ url_for('admin.editar', nascente_id=nascente.id) }}">Editar</a>
+            <a class="btn btn-azul" href="{{ url_for('admin.historico', nascente_id=nascente.id) }}">Histórico</a>
+            <a class="btn btn-azul" href="{{ url_for('documentos.listar', nascente_id=nascente.id) }}">Documentos</a>
         </div>
     </div>
 {% endblock %}

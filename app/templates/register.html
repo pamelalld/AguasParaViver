@@ -14,7 +14,7 @@
 
         {% include "_avisos.html" %}
 
-        <form action="{{ url_for('cadastro') }}" method="POST">
+        <form action="{{ url_for('autenticacao.cadastro') }}" method="POST">
             <div class="campo">
                 <label for="nomeUsuario">Nome</label>
                 <input class="entrada" id="nomeUsuario" name="nomeUsuario" type="text" autocomplete="name" value="{{ nome_usuario|default('') }}" required>
@@ -53,7 +53,7 @@
         </form>
 
         <p class="link-centro">
-            Já tem uma conta? <a href="{{ url_for('login') }}">Ir para login</a>
+            Já tem uma conta? <a href="{{ url_for('autenticacao.login') }}">Ir para login</a>
         </p>
     </div>
 {% endblock %}

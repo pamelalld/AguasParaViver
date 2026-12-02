@@ -5,7 +5,7 @@
 
 {% block conteudo %}
     <div class="painel painel-largo">
-        <a class="btn-voltar" href="{{ url_for('detalhesNascente', nascente_id=nascente.id) }}" title="Voltar" aria-label="Voltar para a nascente">
+        <a class="btn-voltar" href="{{ url_for('admin.detalhes', nascente_id=nascente.id) }}" title="Voltar" aria-label="Voltar para a nascente">
             {{ icone('voltar') }}
         </a>
 
@@ -41,10 +41,10 @@
                     <span class="doc-nome">{{ doc.nome }}</span>
                     <div class="doc-botoes">
                         <a class="btn btn-verde btn-pequeno"
-                           href="{{ url_for('abrirDocumento', nascente_id=nascente.id, documento_id=doc.id) }}"
+                           href="{{ url_for('documentos.abrir', nascente_id=nascente.id, documento_id=doc.id) }}"
                            target="_blank" rel="noopener noreferrer">Visualizar</a>
 
-                        <form action="{{ url_for('removerDocumento', nascente_id=nascente.id, documento_id=doc.id) }}"
+                        <form action="{{ url_for('documentos.excluir', nascente_id=nascente.id, documento_id=doc.id) }}"
                               method="POST"
                               onsubmit="return confirm('Tem certeza de que deseja excluir este documento?');">
                             <button type="submit" class="btn btn-vermelho btn-pequeno">Excluir</button>
@@ -59,7 +59,7 @@
         <div class="caixa-adicionar">
             <h2>Adicionar documentos</h2>
 
-            <form action="{{ url_for('adicionarDocumento', nascente_id=nascente.id) }}"
+            <form action="{{ url_for('documentos.adicionar', nascente_id=nascente.id) }}"
                   method="POST" enctype="multipart/form-data">
                 <div class="linha-upload">
                     <label for="documentos">Selecione um arquivo PDF:</label>

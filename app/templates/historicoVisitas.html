@@ -5,7 +5,7 @@
 
 {% block conteudo %}
     <div class="painel painel-largo">
-        <a class="btn-voltar" href="{{ url_for('detalhesNascente', nascente_id=nascente.id) }}" title="Voltar" aria-label="Voltar para a nascente">
+        <a class="btn-voltar" href="{{ url_for('admin.detalhes', nascente_id=nascente.id) }}" title="Voltar" aria-label="Voltar para a nascente">
             {{ icone('voltar') }}
         </a>
 

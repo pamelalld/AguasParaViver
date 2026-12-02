@@ -50,9 +50,9 @@
         const NASCENTES = {{ nascentesJSON | safe }};
         const IS_ADMIN = {{ 'true' if session.get('tipoUsuario') == 'ADMINISTRADOR' else 'false' }};
         const LOGADO = {{ 'true' if session.get('usuario') else 'false' }};
-        const URL_LOGIN = {{ url_for('login') | tojson }};
-        const URL_CADASTRAR_NASCENTE = {{ url_for('cadastrarNascente') | tojson }};
-        const URL_EDITAR_NASCENTE = {{ url_for('editarNascente', nascente_id=0) | tojson }};  // o "0" é trocado pelo id da nascente
+        const URL_LOGIN = {{ url_for('autenticacao.login') | tojson }};
+        const URL_CADASTRAR_NASCENTE = {{ url_for('nascentes.nova') | tojson }};
+        const URL_EDITAR_NASCENTE = {{ url_for('admin.editar', nascente_id=0) | tojson }};  // o "0" é trocado pelo id da nascente
         const URL_IMAGENS = {{ url_for('static', filename='uploads/imagens/') | tojson }};
 
         const PARA_DE_MINAS = { lat: -19.857, lng: -44.601 };

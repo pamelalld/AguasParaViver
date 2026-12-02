@@ -18,7 +18,7 @@
     {% set logado = session.get('usuario') %}
     {% set admin = session.get('tipoUsuario') == 'ADMINISTRADOR' %}
     <header class="site-header">
-        <a class="marca" href="{{ url_for('inicio') }}" aria-label="Águas para Viver — página inicial">
+        <a class="marca" href="{{ url_for('publico.inicio') }}" aria-label="Águas para Viver — página inicial">
             <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Águas para Viver">
         </a>
 
@@ -30,20 +30,20 @@
 
             {% if admin %}
                 <a class="nav-item {{ 'ativo' if request.path.startswith('/admin') }}"
-                   href="{{ url_for('painelNascentes') }}" title="Painel de nascentes" aria-label="Painel de nascentes">
+                   href="{{ url_for('admin.painel') }}" title="Painel de nascentes" aria-label="Painel de nascentes">
                     {{ icone('painel') }}
                 </a>
             {% endif %}
 
             <a class="nav-item {{ 'ativo' if request.path.startswith('/mapa') }}"
-               href="{{ url_for('mapa') }}" title="Mapa de nascentes" aria-label="Mapa de nascentes">
+               href="{{ url_for('publico.mapa') }}" title="Mapa de nascentes" aria-label="Mapa de nascentes">
                 {{ icone('mapa') }}
             </a>
 
             {% if logado %}
-                <a class="nav-item" href="{{ url_for('logout') }}" title="Sair" aria-label="Sair">{{ icone('sair') }}</a>
+                <a class="nav-item" href="{{ url_for('autenticacao.logout') }}" title="Sair" aria-label="Sair">{{ icone('sair') }}</a>
             {% else %}
-                <a class="nav-item" href="{{ url_for('login') }}" title="Entrar" aria-label="Entrar">{{ icone('entrar') }}</a>
+                <a class="nav-item" href="{{ url_for('autenticacao.login') }}" title="Entrar" aria-label="Entrar">{{ icone('entrar') }}</a>
             {% endif %}
         </nav>
     </header>

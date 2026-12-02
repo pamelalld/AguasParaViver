@@ -13,7 +13,7 @@
             <h1>Crie uma nova senha</h1>
             <p class="subtitulo">Escolha uma senha com pelo menos 8 caracteres.</p>
             {% include "_avisos.html" %}
-            <form action="{{ url_for('redefinirSenha', token=token) }}" method="POST">
+            <form action="{{ url_for('autenticacao.redefinirSenha', token=token) }}" method="POST">
                 <div class="campo">
                     <label for="senha">Nova senha</label>
                     <div class="senha">
@@ -41,7 +41,7 @@
         {% else %}
             <h1>Link inválido ou expirado</h1>
             <p class="subtitulo">Solicite um novo link para redefinir sua senha.</p>
-            <p class="link-centro"><a href="{{ url_for('recuperarSenha') }}">Solicitar novo link</a></p>
+            <p class="link-centro"><a href="{{ url_for('autenticacao.recuperarSenha') }}">Solicitar novo link</a></p>
         {% endif %}
     </div>
 {% endblock %}
