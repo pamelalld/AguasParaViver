@@ -17,18 +17,18 @@
         <form action="{{ url_for('cadastro') }}" method="POST">
             <div class="campo">
                 <label for="nomeUsuario">Nome</label>
-                <input class="entrada" id="nomeUsuario" name="nomeUsuario" type="text" autocomplete="name" required>
+                <input class="entrada" id="nomeUsuario" name="nomeUsuario" type="text" autocomplete="name" value="{{ nome_usuario|default('') }}" required>
             </div>
 
             <div class="campo">
                 <label for="email">Email</label>
-                <input class="entrada" id="email" name="email" type="email" autocomplete="email" required>
+                <input class="entrada" id="email" name="email" type="email" autocomplete="email" value="{{ email|default('') }}" required>
             </div>
 
             <div class="campo">
                 <label for="senha">Senha</label>
                 <div class="senha">
-                    <input class="entrada" id="senha" name="senha" type="password" autocomplete="new-password" required>
+                    <input class="entrada" id="senha" name="senha" type="password" autocomplete="new-password" minlength="8" required>
                     <button type="button" data-alternar-senha="senha" aria-label="Mostrar senha" aria-pressed="false">
                         <span data-icone="ocultar">{{ icone('ocultar') }}</span>
                         <span data-icone="ver" hidden>{{ icone('ver') }}</span>
