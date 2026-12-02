@@ -18,7 +18,7 @@
     {% set logado = session.get('usuario') %}
     {% set admin = session.get('tipoUsuario') == 'ADMINISTRADOR' %}
     <header class="site-header">
-        <a class="marca" href="{{ url_for('mainPage') }}" aria-label="Águas para Viver — página inicial">
+        <a class="marca" href="{{ url_for('inicio') }}" aria-label="Águas para Viver — página inicial">
             <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Águas para Viver">
         </a>
 
@@ -29,8 +29,8 @@
             {% endif %}
 
             {% if admin %}
-                <a class="nav-item {{ 'ativo' if request.path.startswith('/dashboard') }}"
-                   href="{{ url_for('dashboardNascentes') }}" title="Painel de nascentes" aria-label="Painel de nascentes">
+                <a class="nav-item {{ 'ativo' if request.path.startswith('/admin') }}"
+                   href="{{ url_for('painelNascentes') }}" title="Painel de nascentes" aria-label="Painel de nascentes">
                     {{ icone('painel') }}
                 </a>
             {% endif %}

@@ -73,7 +73,7 @@ def login_obrigatorio(rota):
     def decorada(*args, **kwargs):
         if not session.get("usuario"):
             flash("Faça login para acessar esta página.", "error")
-            return redirect("/login")
+            return redirect(url_for("login"))
 
         return rota(*args, **kwargs)
 
@@ -85,11 +85,11 @@ def admin_obrigatorio(rota):
     def decorada(*args, **kwargs):
         if not session.get("usuario"):
             flash("Faça login para acessar esta página.", "error")
-            return redirect("/login")
+            return redirect(url_for("login"))
 
         if session.get("tipoUsuario") != "ADMINISTRADOR":
             flash("Acesso restrito a administradores.", "error")
-            return redirect("/mapa")
+            return redirect(url_for("mapa"))
 
         return rota(*args, **kwargs)
 
@@ -128,7 +128,7 @@ def login():
             session["usuario"] = usuario.nomeUsuario
             session["tipoUsuario"] = usuario.tipoUsuario
 
-            return redirect("/")
+            return redirect(url_for("inicio"))
 
         flash("Usuário não encontrado.", "error")
 
@@ -137,10 +137,10 @@ def login():
 @app.route("/logout")
 def logout():
     session.clear()
-    return redirect("/")
+    return redirect(url_for("inicio"))
 
-@app.route("/register", methods=["GET", "POST"])
-def register():
+@app.route("/cadastro", methods=["GET", "POST"])
+def cadastro():
 
     if request.method == "POST":
 
@@ -150,17 +150,17 @@ def register():
 
         if not nomeUsuario or not email or not senha:
             flash("Preencha todos os campos.", "error")
-            return redirect("/register")
+            return redirect(url_for("cadastro"))
 
         if len(senha) < 8:
             flash("A senha deve ter pelo menos 8 caracteres.", "error")
-            return redirect("/register")
+            return redirect(url_for("cadastro"))
 
         usuarioExistente = Usuario.query.filter_by(email=email).first()
 
         if usuarioExistente:
             flash("E-mail já cadastrado.", "error")
-            return redirect("/register")
+            return redirect(url_for("cadastro"))
 
         senhaHash = generate_password_hash(senha)
 
@@ -170,10 +170,10 @@ def register():
 
         if "erro" in resultado:
             flash("Erro ao realizar cadastro.", "error")
-            return redirect("/register")
+            return redirect(url_for("cadastro"))
 
         flash("Cadastro realizado com sucesso!", "success")
-        return redirect("/login")
+        return redirect(url_for("login"))
 
     return render_template("register.html")
 
@@ -182,7 +182,7 @@ def register():
 #rotas de Visualização e cadastro de mapas
 
 @app.route("/")
-def mainPage():
+def inicio():
     listaNascentesValidas = []
     listaNascentesValidas = listarNascentes()
 
@@ -215,7 +215,7 @@ def mapa():
 
     return render_template("mapa.html", nascentesJSON=nascentesJSON)
 
-@app.route("/mapa/registrar", methods=["GET","POST"])
+@app.route("/nascentes/nova", methods=["GET", "POST"])
 @login_obrigatorio
 def cadastrarNascente():
 
@@ -235,7 +235,7 @@ def cadastrarNascente():
         log.info(f"{inserirNascente(nascente)}")
         flash("Nascente cadastrada com sucesso!", "success")
 
-        return redirect("/")
+        return redirect(url_for("inicio"))
 
 
     return render_template("cadastrarNascente.html")
@@ -243,35 +243,35 @@ def cadastrarNascente():
 
 #Rota de redirecionamento edita ou historico nascente
 
-@app.route("/dashboard/nascentes/<int:id>")
+@app.route("/admin/nascentes/<int:nascente_id>")
 @admin_obrigatorio
-def detalhesNascente(id):
+def detalhesNascente(nascente_id):
 
-    nascente = buscarNascentePorId(id)
+    nascente = buscarNascentePorId(nascente_id)
 
     return render_template("detalhesNascente.html",nascente=nascente)
 
 
 #Rotas de Visualização e edição de nascentes
 
-@app.route("/dashboard/nascentes")
+@app.route("/admin/nascentes")
 @admin_obrigatorio
-def dashboardNascentes():
+def painelNascentes():
 
     nascentesPendentes = listarNascentesPendentes()
     nascentesAprovadas = listarNascentesValidas()
 
     return render_template("dashboardNascentes.html", nascentesPendentes=nascentesPendentes, nascentesAprovadas=nascentesAprovadas)
 
-@app.route("/dashboard/nascentes/<int:id>/editar", methods=["GET", "POST"])
+@app.route("/admin/nascentes/<int:nascente_id>/editar", methods=["GET", "POST"])
 @admin_obrigatorio
-def editarNascente(id):
+def editarNascente(nascente_id):
 
-    nascente = Nascente.query.get(id)
+    nascente = Nascente.query.get(nascente_id)
 
     if not nascente:
         flash("Nascente não encontrada.", "error")
-        return redirect("/dashboard/nascentes")
+        return redirect(url_for("painelNascentes"))
 
     if request.method == "POST":
 
@@ -285,7 +285,7 @@ def editarNascente(id):
             longitude = float(request.form.get("longitude", nascente.longitude))
         except (TypeError, ValueError):
             flash("Latitude e longitude inválidas.", "error")
-            return redirect(f"/dashboard/nascentes/{id}/editar")
+            return redirect(url_for("editarNascente", nascente_id=nascente_id))
 
         imagem = request.files.get("imagem")
 
@@ -301,7 +301,7 @@ def editarNascente(id):
             db.session.commit()
 
             flash("Nascente excluída com sucesso!", "success")
-            return redirect("/dashboard/nascentes")
+            return redirect(url_for("painelNascentes"))
 
         elif acao == "validar":
             status = "APROVADA"
@@ -310,7 +310,7 @@ def editarNascente(id):
             status = nascente.status
 
         resultado = atualizarNascente(
-            id,
+            nascente_id,
             nomeImagem,
             descricao,
             status,
@@ -323,35 +323,35 @@ def editarNascente(id):
         if "erro" in resultado:
             flash("Erro ao atualizar nascente.", "error")
 
-            return redirect(f"/dashboard/nascentes/{id}/editar")
+            return redirect(url_for("editarNascente", nascente_id=nascente_id))
 
 
-        visita = VisitaNascente(idNascente=id,imagem=nomeImagem if nomeImagem else nascente.imagem,descricao=descricao)
+        visita = VisitaNascente(idNascente=nascente_id,imagem=nomeImagem if nomeImagem else nascente.imagem,descricao=descricao)
 
         log.info(criarVisita(visita))
         flash("Visita registrada com sucesso", "success")
 
-        return redirect("/dashboard/nascentes")
+        return redirect(url_for("painelNascentes"))
 
 
     return render_template("editarNascente.html", nascente=nascente)
 
 #Rota de visualização do historico de uma anscente
 
-@app.route("/dashboard/nascentes/<int:id>/historico")
+@app.route("/admin/nascentes/<int:nascente_id>/historico")
 @admin_obrigatorio
-def historicoNascente(id):
+def historicoNascente(nascente_id):
 
-    visitas = listarVisitasNascente(id)
+    visitas = listarVisitasNascente(nascente_id)
 
-    nascente = buscarNascentePorId(id)
+    nascente = buscarNascentePorId(nascente_id)
 
     return render_template("historicoVisitas.html",nascente=nascente,visitas=visitas)
 
 
 
 #busca os documentos da nascente
-@app.route("/nascentes/<int:nascente_id>/documentos", methods=["GET"])
+@app.route("/admin/nascentes/<int:nascente_id>/documentos", methods=["GET"])
 @admin_obrigatorio
 def documentosNascente(nascente_id):
     nascente = db.session.get(Nascente, nascente_id)
@@ -370,7 +370,7 @@ def documentosNascente(nascente_id):
 
 
 #rota que exibe o documento
-@app.route("/nascentes/<int:nascente_id>/documentos/<int:documento_id>", methods=["GET"])
+@app.route("/admin/nascentes/<int:nascente_id>/documentos/<int:documento_id>", methods=["GET"])
 @admin_obrigatorio
 def abrirDocumento(nascente_id, documento_id):
     resultado = buscarDocumentoPorId(documento_id)
@@ -392,7 +392,7 @@ def abrirDocumento(nascente_id, documento_id):
 
 
 #Rota para excluir um documento da nascente
-@app.route("/nascentes/<int:nascente_id>/documentos/<int:documento_id>/excluir", methods=["POST"])
+@app.route("/admin/nascentes/<int:nascente_id>/documentos/<int:documento_id>/excluir", methods=["POST"])
 @admin_obrigatorio
 def removerDocumento(nascente_id,documento_id):
 
@@ -428,7 +428,7 @@ def removerDocumento(nascente_id,documento_id):
 
 
 #adicionar um documento a nascente
-@app.route("/nascentes/<int:nascente_id>/documentos/adicionar", methods=["POST"])
+@app.route("/admin/nascentes/<int:nascente_id>/documentos/adicionar", methods=["POST"])
 @admin_obrigatorio
 def adicionarDocumento(nascente_id):
     arquivo = request.files["documentos"]

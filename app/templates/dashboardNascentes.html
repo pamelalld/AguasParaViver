@@ -24,7 +24,7 @@
         {% if nascentesPendentes %}
             <div class="grade-cartoes">
                 {% for nascente in nascentesPendentes %}
-                    {{ cartao(nascente, url_for('editarNascente', id=nascente.id)) }}
+                    {{ cartao(nascente, url_for('editarNascente', nascente_id=nascente.id)) }}
                 {% endfor %}
             </div>
         {% else %}
@@ -38,7 +38,7 @@
         {% if nascentesAprovadas %}
             <div class="grade-cartoes">
                 {% for nascente in nascentesAprovadas %}
-                    {{ cartao(nascente, url_for('detalhesNascente', id=nascente.id)) }}
+                    {{ cartao(nascente, url_for('detalhesNascente', nascente_id=nascente.id)) }}
                 {% endfor %}
             </div>
         {% else %}
