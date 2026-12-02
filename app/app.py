@@ -244,7 +244,10 @@ def login():
 
             return redirect("/")
 
-        flash("Usuário não encontrado.", "error")
+        if usuario:
+            flash("Senha incorreta.", "error")
+        else:
+            flash("Usuário não encontrado.", "error")
 
     return render_template("login.html")
 
@@ -268,7 +271,7 @@ def register():
 
         if len(senha) < 8:
             flash("A senha deve ter pelo menos 8 caracteres.", "error")
-            return redirect("/register")
+            return render_template("register.html", nome_usuario=nomeUsuario, email=email)
 
         usuarioExistente = Usuario.query.filter_by(email=email).first()
 
