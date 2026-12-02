@@ -76,3 +76,14 @@ python app.py
 ```
 
 Na primeira execução, `db.create_all()` cria as tabelas e `criarUsuariosPadrao()` cria os usuários padrão. A chave da sessão pode ser definida pela variável de ambiente `SECRET_KEY`.
+# Recuperação de senha por e-mail
+
+O envio de links para redefinição de senha usa as variáveis SMTP do arquivo `.env` (veja `.env.example`).
+Configure `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USE_TLS` ou `MAIL_USE_SSL`, `MAIL_USERNAME`,
+`MAIL_PASSWORD` e `MAIL_DEFAULT_SENDER`. Para SMTP com STARTTLS, use TLS habilitado e SSL
+desabilitado (padrão: porta 587); para SSL direto, habilite SSL e desabilite TLS (geralmente
+porta 465). `MAIL_DEFAULT_SENDER` pode ser omitido para usar `MAIL_USERNAME` como remetente.
+
+Como o serviço da aplicação já carrega o arquivo `.env` via `env_file` no Docker Compose, basta
+preencher essas variáveis no `.env` antes de iniciar os containers. Não coloque credenciais SMTP
+no código ou em arquivos versionados.

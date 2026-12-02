@@ -1,5 +1,7 @@
 Flask
 Flask-SQLAlchemy
+Flask-Mail
+itsdangerous
 SQLAlchemy
 Werkzeug
 python-dotenv

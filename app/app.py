@@ -1,11 +1,15 @@
 import os
 import json
+import hashlib
+import re
 from functools import wraps
 from flask import Flask, render_template, request, url_for, redirect, flash, session, abort, send_from_directory, current_app
+from flask_mail import Message
+from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 
 from dotenv import load_dotenv
 
-from extensions import db
+from extensions import db, mail
 
 from sqlalchemy.sql import func
 
@@ -45,6 +49,14 @@ app = Flask(__name__)
 app.config.update(
     SECRET_KEY=os.environ.get("SECRET_KEY"),
 
+    MAIL_SERVER=os.environ.get("MAIL_SERVER", "smtp.gmail.com"),
+    MAIL_PORT=int(os.environ.get("MAIL_PORT", "587")),
+    MAIL_USE_TLS=os.environ.get("MAIL_USE_TLS", "true").lower() in ("1", "true", "yes", "on"),
+    MAIL_USE_SSL=os.environ.get("MAIL_USE_SSL", "false").lower() in ("1", "true", "yes", "on"),
+    MAIL_USERNAME=os.environ.get("MAIL_USERNAME"),
+    MAIL_PASSWORD=os.environ.get("MAIL_PASSWORD"),
+    MAIL_DEFAULT_SENDER=os.environ.get("MAIL_DEFAULT_SENDER") or os.environ.get("MAIL_USERNAME"),
+
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SECURE=True,
     SESSION_COOKIE_SAMESITE="Lax",
@@ -63,6 +75,7 @@ app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db.init_app(app)
+mail.init_app(app)
 
 with app.app_context():
     db.create_all()
@@ -106,6 +119,107 @@ def injetar_dados_usuario():
 
 
 #Rotas de login, logout e cadastro de usuario
+
+TOKEN_RECUPERACAO_MAX_AGE = 30 * 60
+
+
+def _impressao_senha(usuario):
+    """Vincula os tokens à senha atual e os invalida após a primeira redefinição."""
+    return hashlib.sha256(usuario.senha.encode("utf-8")).hexdigest()
+
+
+def _serializer_recuperacao():
+    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt="recuperacao-senha-v1")
+
+
+def _gerar_token_recuperacao(usuario):
+    return _serializer_recuperacao().dumps({"id": usuario.id, "senha": _impressao_senha(usuario)})
+
+
+def _validar_token_recuperacao(token):
+    try:
+        dados = _serializer_recuperacao().loads(token, max_age=TOKEN_RECUPERACAO_MAX_AGE)
+    except (BadSignature, SignatureExpired, TypeError, ValueError):
+        return None
+
+    usuario = db.session.get(Usuario, dados.get("id"))
+    if usuario is None or dados.get("senha") != _impressao_senha(usuario):
+        return None
+    return usuario
+
+
+def _email_valido(email):
+    return bool(re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email or ""))
+
+
+@app.route("/recuperar-senha", methods=["GET", "POST"])
+def recuperarSenha():
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        if not _email_valido(email):
+            flash("Informe um e-mail válido.", "error")
+            return render_template("recuperarSenha.html")
+
+        usuario = Usuario.query.filter_by(email=email).first()
+        if usuario:
+            try:
+                token = _gerar_token_recuperacao(usuario)
+                link = url_for("redefinirSenha", token=token, _external=True)
+                mensagem = Message(
+                    subject="Redefinição de senha — Águas para Viver",
+                    recipients=[usuario.email],
+                    body=(
+                        "Recebemos uma solicitação para redefinir sua senha. Acesse o link abaixo "
+                        "em até 30 minutos. Se você não solicitou a redefinição, ignore esta mensagem.\n\n"
+                        f"{link}\n"
+                    ),
+                    html=(
+                        "<p>Recebemos uma solicitação para redefinir sua senha.</p>"
+                        "<p>O link é válido por 30 minutos. Se você não solicitou a redefinição, "
+                        "ignore esta mensagem.</p>"
+                        f'<p><a href="{link}">Redefinir minha senha</a></p>'
+                    ),
+                )
+                mail.send(mensagem)
+            except Exception:
+                current_app.logger.exception("Falha ao enviar e-mail de recuperação de senha")
+
+        # A resposta é igual para e-mails cadastrados e não cadastrados.
+        flash("Se o e-mail estiver cadastrado, você receberá instruções para redefinir sua senha.", "success")
+        return redirect(url_for("recuperarSenha"))
+
+    return render_template("recuperarSenha.html")
+
+
+@app.route("/redefinir-senha/<token>", methods=["GET", "POST"])
+def redefinirSenha(token):
+    usuario = _validar_token_recuperacao(token)
+    if usuario is None:
+        return render_template("redefinirSenha.html", token_valido=False), 400
+
+    if request.method == "POST":
+        senha = request.form.get("senha", "")
+        confirmar_senha = request.form.get("confirmarSenha", "")
+        if len(senha) < 8:
+            flash("A senha deve ter pelo menos 8 caracteres.", "error")
+        elif senha != confirmar_senha:
+            flash("As senhas não coincidem.", "error")
+        else:
+            usuario.senha = generate_password_hash(senha)
+            try:
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+                current_app.logger.exception("Falha ao atualizar senha do usuário")
+                flash("Não foi possível atualizar a senha. Tente novamente.", "error")
+                return render_template("redefinirSenha.html", token_valido=True, token=token)
+
+            flash("Senha redefinida com sucesso. Entre com sua nova senha.", "success")
+            return redirect(url_for("login"))
+
+        return render_template("redefinirSenha.html", token_valido=True, token=token)
+
+    return render_template("redefinirSenha.html", token_valido=True, token=token)
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
