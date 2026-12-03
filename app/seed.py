@@ -20,32 +20,26 @@ USUARIOS_PADRAO = (
 
 
 def criarUsuariosPadrao():
-    criados = []
-    atualizados = []
+    """Cria os usuários padrão que ainda NÃO existem e devolve a lista dos e-mails criados.
 
+    Quem já existe nunca é alterado: assim uma senha trocada (ou recuperada por e-mail)
+    não volta para o valor padrão a cada reinício do site.
+    """
+    criados = []
 
     for dados in USUARIOS_PADRAO:
-        usuario = Usuario.query.filter_by(email=dados["email"]).first()
+        if Usuario.query.filter_by(email=dados["email"]).first():
+            continue
 
-        senhaHash = generate_password_hash(dados["senha"])
+        usuario = Usuario(
+            dados["nomeUsuario"],
+            generate_password_hash(dados["senha"]),
+            dados["email"],
+            dados["tipoUsuario"],
+        )
 
-        if usuario:
-            usuario.nomeUsuario = dados["nomeUsuario"]
-            usuario.senha = senhaHash
-            usuario.tipoUsuario = dados["tipoUsuario"]
-
-            atualizados.append(dados["email"])
-
-        else:
-            usuario = Usuario(
-                dados["nomeUsuario"],
-                senhaHash,
-                dados["email"],
-                dados["tipoUsuario"],
-            )
-
-            db.session.add(usuario)
-            criados.append(dados["email"])
+        db.session.add(usuario)
+        criados.append(dados["email"])
 
     try:
         db.session.commit()
@@ -53,7 +47,7 @@ def criarUsuariosPadrao():
         db.session.rollback()
         raise
 
-    return criados, atualizados
+    return criados
 
 
 if __name__ == "__main__":

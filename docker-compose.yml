@@ -10,6 +10,7 @@ services:
       - .env
     environment:
       MYSQL_HOST: db
+      DATABASE_URL: ""   # no Docker o banco é sempre o MySQL abaixo, mesmo que o .env tenha uma DATABASE_URL (usada só sem Docker)
     volumes:
       - ./app/static/uploads:/app/static/uploads
     depends_on:
@@ -25,8 +26,8 @@ services:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
     volumes:
       - mysql_data:/var/lib/mysql
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
+    healthcheck:   # 127.0.0.1 (TCP): só fica "saudável" quando o MySQL já aceita conexões de verdade
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
       interval: 5s
       timeout: 5s
       retries: 10
