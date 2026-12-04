@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+
+{% block titulo %}Início{% endblock %}
+
+{% block conteudo %}
+    {% set aprovadas = nascentes | selectattr("status", "equalto", "APROVADA") | list %}
+
+    <section>
+        <h1 class="titulo-pagina">Bem-vindo ao Águas para Viver!</h1>
+
+        <p class="texto-justificado">
+            O Águas para Viver é a plataforma da Prefeitura de Pará de Minas para mapear, acompanhar e proteger
+            as nascentes do município. Aqui você encontra as nascentes já validadas, registra novas descobertas
+            e consulta o histórico de visitas e os documentos de cada uma. Explore o mapa e ajude a cuidar da
+            água que dá vida à nossa cidade.
+        </p>
+
+        <div class="hero-acoes">
+            <a class="btn btn-azul" href="{{ url_for('publico.mapa') }}">
+                {{ icone('mapa') }} Ver mapa
+            </a>
+        </div>
+
+        {% if aprovadas %}
+            <div class="carrossel" aria-hidden="true">
+                {% for nascente in aprovadas %}
+                    <img src="{{ url_for('static', filename='uploads/imagens/' + nascente.imagem) }}" alt="" loading="lazy" class="{% if loop.first %}ativa{% endif %}">
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+
+{% endblock %}

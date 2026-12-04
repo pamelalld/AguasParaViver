@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% from "_nascente.html" import selo %}
+
+{% block titulo %}{{ 'Validar' if nascente.status == 'PENDENTE' else 'Editar' }} nascente{% endblock %}
+
+{% block conteudo %}
+    <div class="painel painel-largo">
+        <a class="btn-voltar" href="{{ url_for('admin.painel') }}" title="Voltar ao painel" aria-label="Voltar ao painel">
+            {{ icone('voltar') }}
+        </a>
+
+        <h1>{{ 'Validar' if nascente.status == 'PENDENTE' else 'Editar' }} Nascente</h1>
+
+        <form action="{{ url_for('admin.editar', nascente_id=nascente.id) }}" method="POST" enctype="multipart/form-data" data-enviar-uma-vez>
+            {% include "_csrf.html" %}
+
+            <div class="linha-imagem">
+                <img id="imagemAtual" src="{{ url_for('static', filename='uploads/imagens/' + nascente.imagem) }}" alt="Imagem da nascente">
+
+                <label for="imagem" class="btn-icone" title="Trocar imagem">
+                    {{ icone('lapis') }}
+                    <span class="oculto">Trocar imagem</span>
+                </label>
+                <input class="oculto" type="file" id="imagem" name="imagem" accept="image/*" data-previa="imagemAtual" data-tamanho-maximo="{{ config.MAX_CONTENT_LENGTH }}">
+            </div>
+            <p class="ajuda ajuda-imagem">
+                Caso nenhuma imagem seja selecionada, a imagem atual será mantida.
+            </p>
+
+            <dl class="info-grid">
+                <div class="largo">
+                    <dt>Endereço</dt>
+                    <dd>{{ nascente.endereco }}</dd>
+                </div>
+                <div>
+                    <dt>Latitude</dt>
+                    <dd>{{ nascente.latitude }}</dd>
+                </div>
+                <div>
+                    <dt>Longitude</dt>
+                    <dd>{{ nascente.longitude }}</dd>
+                </div>
+            </dl>
+
+            <div class="campo">
+                <label for="descricao">Descrição</label>
+                <div class="linha-edicao">
+                    <textarea class="entrada" id="descricao" name="descricao" data-somente-leitura>{{ nascente.descricao }}</textarea>
+                    <button type="button" class="btn-icone" data-liberar="descricao" title="Editar descrição" aria-label="Editar descrição">
+                        {{ icone('lapis') }}
+                    </button>
+                </div>
+            </div>
+
+            <div class="campo">
+                <span class="rotulo">Status</span>
+                {{ selo(nascente.status) }}
+            </div>
+
+            <div class="acoes">
+                {% if nascente.status == "PENDENTE" %}
+                    <button type="submit" formaction="{{ url_for('admin.validar', nascente_id=nascente.id) }}" class="btn btn-verde">Validar</button>
+                {% elif nascente.status == "APROVADA" %}
+                    <button type="submit" class="btn btn-verde">Salvar</button>
+                {% endif %}
+                <button type="submit" form="formExcluir" class="btn btn-vermelho">Excluir nascente</button>
+            </div>
+        </form>
+
+        {# Formulário separado (não pode ficar dentro do outro); o botão "Excluir nascente" o envia pelo atributo form="formExcluir" #}
+        <form id="formExcluir" action="{{ url_for('admin.excluir', nascente_id=nascente.id) }}" method="POST"
+              data-confirmar="Tem certeza que deseja excluir esta nascente? O histórico de visitas, os documentos e as fotos dela também serão apagados. Essa ação não poderá ser desfeita."
+              data-confirmar-titulo="Excluir nascente?">
+            {% include "_csrf.html" %}
+        </form>
+    </div>
+{% endblock %}

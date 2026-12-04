@@ -3,7 +3,7 @@ from models.nascente import Nascente
 
 def atualizarNascente(id, imagem=None, descricao=None, status=None, endereco=None, latitude=None, longitude=None):
     try:
-        nascente = Nascente.query.get(id)
+        nascente = db.session.get(Nascente, id)
 
         if not nascente:
             return {"erro": "Nascente não encontrada"}
@@ -34,4 +34,4 @@ def atualizarNascente(id, imagem=None, descricao=None, status=None, endereco=Non
 
     except Exception as e:
         db.session.rollback()
-        return {"erro": str(e)}
+        return {"erro": str(e)}

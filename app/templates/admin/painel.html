@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_nascente.html" import cartao %}
+
+{% block titulo %}Painel de nascentes{% endblock %}
+
+{% block conteudo %}
+    <h1 class="titulo-pagina">Painel de nascentes</h1>
+
+    <section>
+        <h2 class="titulo-secao">Nascentes pendentes</h2>
+
+        {% if nascentesPendentes %}
+            <div class="grade-cartoes">
+                {% for nascente in nascentesPendentes %}
+                    {{ cartao(nascente, url_for('admin.editar', nascente_id=nascente.id)) }}
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="vazio">Não existem nascentes pendentes.</p>
+        {% endif %}
+    </section>
+
+    <section>
+        <h2 class="titulo-secao">Nascentes aceitas</h2>
+
+        {% if nascentesAprovadas %}
+            <div class="grade-cartoes">
+                {% for nascente in nascentesAprovadas %}
+                    {{ cartao(nascente, url_for('admin.detalhes', nascente_id=nascente.id)) }}
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="vazio">Não existem nascentes aprovadas.</p>
+        {% endif %}
+    </section>
+{% endblock %}

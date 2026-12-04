@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+
+{% block titulo %}Cadastro{% endblock %}
+{% block classe_body %}auth{% endblock %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block avisos %}{% endblock %}
+
+{% block conteudo %}
+    <div class="painel">
+        <h1>Olá, vai ser um prazer te ter conosco!</h1>
+        <p class="subtitulo">Cadastre-se no sistema Águas para Viver.</p>
+
+        {% include "_avisos.html" %}
+
+        <form action="{{ url_for('autenticacao.cadastro') }}" method="POST" data-enviar-uma-vez>
+            {% include "_csrf.html" %}
+            <div class="campo">
+                <label for="nomeUsuario">Nome</label>
+                <input class="entrada" id="nomeUsuario" name="nomeUsuario" type="text" autocomplete="name" value="{{ nome_usuario|default('') }}" required>
+            </div>
+
+            <div class="campo">
+                <label for="email">Email</label>
+                <input class="entrada" id="email" name="email" type="email" autocomplete="email" value="{{ email|default('') }}" required>
+            </div>
+
+            <div class="campo">
+                <label for="senha">Senha</label>
+                <div class="senha">
+                    <input class="entrada" id="senha" name="senha" type="password" autocomplete="new-password" minlength="8" required>
+                    <button type="button" data-alternar-senha="senha" aria-label="Mostrar senha" aria-pressed="false">
+                        <span data-icone="ocultar">{{ icone('ocultar') }}</span>
+                        <span data-icone="ver" hidden>{{ icone('ver') }}</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="campo">
+                <label for="confirmarSenha">Confirmar senha</label>
+                <div class="senha">
+                    <input class="entrada" id="confirmarSenha" type="password" autocomplete="new-password" required>
+                    <button type="button" data-alternar-senha="confirmarSenha" aria-label="Mostrar senha" aria-pressed="false">
+                        <span data-icone="ocultar">{{ icone('ocultar') }}</span>
+                        <span data-icone="ver" hidden>{{ icone('ver') }}</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="acoes">
+                <button type="submit" class="btn btn-azul">Cadastrar</button>
+            </div>
+        </form>
+
+        <p class="link-centro">
+            Já tem uma conta? <a href="{{ url_for('autenticacao.login') }}">Ir para login</a>
+        </p>
+    </div>
+{% endblock %}

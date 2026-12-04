@@ -1,12 +1,16 @@
-Flask
-Flask-SQLAlchemy
-Flask-Mail
-itsdangerous
-SQLAlchemy
-Werkzeug
-python-dotenv
-PyMySQL
-cryptography
-gunicorn
+# Versões fixadas = as que estão rodando no container Docker (pip freeze).
+# Para atualizar uma biblioteca de propósito, altere a linha, rode "docker compose up --build -d" e teste o site.
+Flask==3.1.3
+Flask-SQLAlchemy==3.1.1
+Flask-Mail==0.10.0
+itsdangerous==2.2.0
+SQLAlchemy==2.1.9
+Werkzeug==3.1.9
+python-dotenv==1.2.4
+PyMySQL==1.2.4
+cryptography==51.0.0
+gunicorn==27.0.1
 pillow==13.0.0
-pymupdf
+pymupdf==2.2
+# Banco de fusos horários: o Windows não tem um (o Linux/Docker tem). Sem isto, "ZoneInfo('America/Sao_Paulo')" falha fora do Docker.
+tzdata
