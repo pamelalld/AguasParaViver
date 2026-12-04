@@ -55,11 +55,15 @@
         const URL_IMAGENS = {{ url_for('static', filename='uploads/imagens/') | tojson }};
 
         const PARA_DE_MINAS = { lat: -19.857, lng: -44.601 };
-        // RESTRIÇÃO PARA DE MINAS (descomentar os blocos abaixo para reativar)
-        // const MAX_BOUNDS = [
-        //   [-44.70, -19.94],
-        //   [-44.50, -19.78]
-        // ];
+        const MAX_BOUNDS = [
+            [-44.70, -19.94],
+            [-44.50, -19.78]
+        ];
+
+        function dentroDeParaDeMinas(lat, lng) {
+            return lng >= MAX_BOUNDS[0][0] && lng <= MAX_BOUNDS[1][0]
+                && lat >= MAX_BOUNDS[0][1] && lat <= MAX_BOUNDS[1][1];
+        }
 
         const CORES_STATUS = { APROVADA: '#4cc23b', PENDENTE: '#f5c518'};
         const ROTULOS_STATUS = { APROVADA: 'Aprovada', PENDENTE: 'Pendente'};
@@ -69,8 +73,8 @@
             style: 'https://tiles.openfreemap.org/styles/bright',
             center: [PARA_DE_MINAS.lng, PARA_DE_MINAS.lat],
             zoom: 13,
-            // maxBounds: MAX_BOUNDS,
-            // maxBoundsViscosity: 1.0,
+            maxBounds: MAX_BOUNDS,
+            maxBoundsViscosity: 1.0,
             minZoom: 11,
             maxZoom: 17
         });
@@ -91,7 +95,17 @@
             return null;
         }
 
+        function mostrarAvisoMapa(texto) {
+            const caixa = document.getElementById('mensagemCadastro');
+            caixa.textContent = texto;
+            caixa.hidden = false;
+        }
+
         function aplicarLocalizacao(lat, lng) {
+            if (!dentroDeParaDeMinas(lat, lng)) {
+                mostrarAvisoMapa('Sua localização está fora de Pará de Minas. O mapa está restrito ao município.');
+                return;
+            }
             const el = document.createElement('div');
             el.className = 'marcador-usuario';
             el.title = 'Sua localização';
@@ -104,7 +118,12 @@
         function iniciarLocalizacaoUsuario() {
             const cache = obterLocalizacaoCacheada();
             if (cache) {
-                aplicarLocalizacao(cache.lat, cache.lng);
+                if (dentroDeParaDeMinas(cache.lat, cache.lng)) {
+                    aplicarLocalizacao(cache.lat, cache.lng);
+                } else {
+                    localStorage.removeItem(CHAVE_CACHE_LOCALIZACAO);
+                    mostrarAvisoMapa('Sua localização está fora de Pará de Minas. O mapa está restrito ao município.');
+                }
                 return;
             }
             if (!navigator.geolocation) return;
@@ -112,6 +131,10 @@
                 function (pos) {
                     const lat = pos.coords.latitude;
                     const lng = pos.coords.longitude;
+                    if (!dentroDeParaDeMinas(lat, lng)) {
+                        mostrarAvisoMapa('Sua localização está fora de Pará de Minas. O mapa está restrito ao município.');
+                        return;
+                    }
                     localStorage.setItem(CHAVE_CACHE_LOCALIZACAO, JSON.stringify({ lat: lat, lng: lng }));
                     aplicarLocalizacao(lat, lng);
                 },
@@ -225,6 +248,12 @@
 
             const latitude = e.lngLat.lat;
             const longitude = e.lngLat.lng;
+
+            if (!dentroDeParaDeMinas(latitude, longitude)) {
+                mensagemCadastro.textContent = 'Escolha um ponto dentro de Pará de Minas.';
+                mensagemCadastro.hidden = false;
+                return;
+            }
 
             if (marcadorCadastro) {
                 marcadorCadastro.remove();
