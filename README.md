@@ -71,14 +71,18 @@ Pré-requisito: [Docker Desktop](https://www.docker.com/products/docker-desktop/
 4. Aguarde cerca de 1 minuto (no primeiro início o MySQL leva um tempo para se preparar) e abra **http://localhost:8000**.
 5. Entre com um dos [usuários padrão](#usuários-padrão).
 
+Na primeira execução em cada computador, o Docker cria um volume local vazio e o MySQL inicializa o banco com os valores do `.env`. Esse volume não acompanha os arquivos do projeto. Portanto, em uma instalação nova, basta preencher o `.env` e subir a aplicação; não rode `down -v`.
+
+Para apenas parar ou reiniciar a aplicação, use `docker compose down` e depois `docker compose up -d`. Esse comando mantém o banco. Já `docker compose down -v` apaga o volume e todos os dados do banco: use-o somente se quiser recomeçar do zero e puder perder esses dados.
+
 Comandos úteis:
 
 | Comando | Para que serve |
 | --- | --- |
 | `docker compose ps` | Ver se os serviços estão rodando |
 | `docker compose logs --since 3m aguaspviver` | Ver os logs/erros recentes do site |
-| `docker compose down` | Parar tudo (o banco é mantido) |
-| `docker compose down -v` | Parar e **apagar o banco** (recomeçar do zero) |
+| `docker compose down` | Parar tudo (o banco é mantido; use `docker compose up -d` para subir novamente) |
+| `docker compose down -v` | Parar e **apagar o banco e todos os seus dados** (recomeçar do zero) |
 | `docker compose up --build -d` | Aplicar mudanças no código ou no `requirements.txt` (o código é copiado para dentro da imagem; alterar arquivos com o container ligado não tem efeito) |
 
 ### Opção B — sem Docker (SQLite, para desenvolvimento)
@@ -226,7 +230,7 @@ app/
 | --- | --- |
 | `docker` não é reconhecido no terminal | O terminal foi aberto antes da instalação. Feche e abra de novo (ou reinicie o computador). |
 | Site em "Restarting" logo após subir | No primeiro início o MySQL ainda está se preparando; costuma passar sozinho em ~1 minuto. Se persistir: `docker compose logs --tail 30 aguaspviver`. |
-| `Access denied for user ...` | O MySQL grava usuário e senha na primeira inicialização. Se você trocou o `.env` depois, rode `docker compose down -v` e suba de novo (apaga o banco). |
+| `Access denied for user ...` | Se aconteceu após mudar usuário, senha ou nome do banco no `.env`, o volume ainda pode guardar os valores da primeira inicialização. Para aplicar os novos valores, recrie o banco com `docker compose down -v` **somente se puder apagar todos os dados**; caso contrário, restaure os valores anteriores ou faça a migração sem apagar o volume. |
 | `Variável de ambiente ... não definida` | O `.env` não existe na raiz, tem outro nome (como `.env.txt`) ou está sem esse valor. |
 | Mudei o código e nada mudou | Rode `docker compose up --build -d`. |
 | Faço login, mas a página volta deslogada | O cookie é `Secure`. Acesse por `http://localhost:8000` (Chrome/Firefox), use HTTPS ou defina `SESSION_COOKIE_SECURE=false`. Acessar por IP da rede ou usar Safari em `http` perde a sessão. |
