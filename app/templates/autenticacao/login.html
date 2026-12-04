@@ -15,7 +15,8 @@
         {% include "_avisos.html" %}
 
         <form action="{{ url_for('autenticacao.login') }}" method="POST">
-            <p class="rotulo" style="text-align:center; font-weight:700; margin:0;">Entrar como:</p>
+            {% include "_csrf.html" %}
+            <p class="rotulo rotulo-centro">Entrar como:</p>
 
             <div class="chips">
                 <label class="chip">

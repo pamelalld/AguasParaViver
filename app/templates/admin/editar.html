@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_icones.html" import icone %}
+{% from "_nascente.html" import selo %}
 
 {% block titulo %}{{ 'Validar' if nascente.status == 'PENDENTE' else 'Editar' }} nascente{% endblock %}
 
@@ -11,26 +12,8 @@
 
         <h1>{{ 'Validar' if nascente.status == 'PENDENTE' else 'Editar' }} Nascente</h1>
 
-        <dialog id="confirmarExclusao" class="modal-confirmacao">
-            <h2>Excluir nascente?</h2>
-            <p>
-                Tem certeza que deseja excluir esta nascente?
-                O histórico de visitas, os documentos e as fotos dela também serão apagados.
-                Essa ação não poderá ser desfeita.
-            </p>
-
-            <div class="acoes-modal">
-                <button type="button" id="cancelarExclusao">
-                    Cancelar
-                </button>
-
-                <button type="button" id="confirmarExclusaoBtn">
-                    Sim, excluir
-                </button>
-            </div>
-        </dialog>
-
         <form action="{{ url_for('admin.editar', nascente_id=nascente.id) }}" method="POST" enctype="multipart/form-data" data-enviar-uma-vez>
+            {% include "_csrf.html" %}
 
             <div class="linha-imagem">
                 <img id="imagemAtual" src="{{ url_for('static', filename='uploads/imagens/' + nascente.imagem) }}" alt="Imagem da nascente">
@@ -41,7 +24,7 @@
                 </label>
                 <input class="oculto" type="file" id="imagem" name="imagem" accept="image/*" data-previa="imagemAtual" data-tamanho-maximo="{{ config.MAX_CONTENT_LENGTH }}">
             </div>
-            <p class="ajuda" style="margin-top:-8px; margin-bottom:16px;">
+            <p class="ajuda ajuda-imagem">
                 Caso nenhuma imagem seja selecionada, a imagem atual será mantida.
             </p>
 
@@ -72,7 +55,7 @@
 
             <div class="campo">
                 <span class="rotulo">Status</span>
-                <span class="selo selo-{{ nascente.status | lower }}">{{ nascente.status | capitalize }}</span>
+                {{ selo(nascente.status) }}
             </div>
 
             <div class="acoes">
@@ -81,10 +64,15 @@
                 {% elif nascente.status == "APROVADA" %}
                     <button type="submit" class="btn btn-verde">Salvar</button>
                 {% endif %}
-                <button type="button" id="botaoExcluir" class="btn btn-vermelho">Excluir nascente</button>
+                <button type="submit" form="formExcluir" class="btn btn-vermelho">Excluir nascente</button>
             </div>
         </form>
 
-        <form id="formExcluir" action="{{ url_for('admin.excluir', nascente_id=nascente.id) }}" method="POST"></form>
+        {# Formulário separado (não pode ficar dentro do outro); o botão "Excluir nascente" o envia pelo atributo form="formExcluir" #}
+        <form id="formExcluir" action="{{ url_for('admin.excluir', nascente_id=nascente.id) }}" method="POST"
+              data-confirmar="Tem certeza que deseja excluir esta nascente? O histórico de visitas, os documentos e as fotos dela também serão apagados. Essa ação não poderá ser desfeita."
+              data-confirmar-titulo="Excluir nascente?">
+            {% include "_csrf.html" %}
+        </form>
     </div>
 {% endblock %}

@@ -59,6 +59,16 @@ def _hashChaveAdmin():
     return valor
 
 
+def _limiteUpload():
+    """MAX_UPLOAD_MB (padrão 25) convertido para bytes."""
+    megabytes = _inteira("MAX_UPLOAD_MB", 25)
+
+    if megabytes < 1:
+        raise RuntimeError("MAX_UPLOAD_MB deve ser pelo menos 1.")
+
+    return megabytes * 1024 * 1024
+
+
 def _urlBanco():
     """DATABASE_URL (ex.: sqlite:///dev.db) tem prioridade; sem ela, usa o MySQL das variáveis MYSQL_*."""
     url = os.environ.get("DATABASE_URL", "").strip()
@@ -95,6 +105,9 @@ def carregarConfig():
 
         SQLALCHEMY_DATABASE_URI=urlBanco,
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
+
+        # Tamanho máximo de cada envio (foto ou PDF); acima disso o Flask responde 413 (veja rotas/erros.py)
+        MAX_CONTENT_LENGTH=_limiteUpload(),
 
         CRIAR_USUARIOS_PADRAO=_booleana("CRIAR_USUARIOS_PADRAO", True),
 

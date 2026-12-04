@@ -68,4 +68,4 @@ def nova():
         return redirect(url_for("publico.inicio"))
 
 
-    return render_template("cadastrarNascente.html")
+    return render_template("nascentes/nova.html")

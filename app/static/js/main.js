@@ -163,32 +163,8 @@ document.querySelectorAll(".carrossel").forEach(function (carrossel) {
     }, 1000);
   });
 
-  // Confirmação personalizada de exclusão de nascente (botão "Excluir" -> modal -> formulário de exclusão)
-  var botaoExcluir = document.getElementById("botaoExcluir");
-  var modalExclusao = document.getElementById("confirmarExclusao");
-  var cancelarExclusao = document.getElementById("cancelarExclusao");
-  var confirmarExclusao = document.getElementById("confirmarExclusaoBtn");
-  var formExcluir = document.getElementById("formExcluir");
 
-  if (botaoExcluir && modalExclusao && formExcluir) {
-
-    botaoExcluir.addEventListener("click", function (event) {
-      event.preventDefault();
-      modalExclusao.showModal();
-    });
-
-    cancelarExclusao.addEventListener("click", function () {
-      modalExclusao.close();
-    });
-
-    confirmarExclusao.addEventListener("click", function () {
-      modalExclusao.close();
-      confirmarExclusao.disabled = true;   // evita duplo clique
-      formExcluir.requestSubmit();
-    });
-  }
-
-  // Confirmação genérica: <form data-confirmar="Texto" data-confirmar-titulo="Título">.
+  // Confirmação única do site: <form data-confirmar="Texto" data-confirmar-titulo="Título" data-confirmar-botao="Sim, excluir">.
   // Ao enviar, abre o modal do site; só envia de verdade depois do "Sim".
   var formsConfirmar = document.querySelectorAll("form[data-confirmar]");
   if (formsConfirmar.length) {
@@ -222,6 +198,7 @@ document.querySelectorAll(".carrossel").forEach(function (carrossel) {
         formPendente = form;
         tituloDialogo.textContent = form.getAttribute("data-confirmar-titulo") || "Tem certeza?";
         textoDialogo.textContent = form.getAttribute("data-confirmar");
+        botaoConfirmar.textContent = form.getAttribute("data-confirmar-botao") || "Sim, excluir";
         dialogo.showModal();
       });
     });

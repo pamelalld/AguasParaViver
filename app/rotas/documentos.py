@@ -52,7 +52,7 @@ def listar(nascente_id):
 
     documentos = resultado["documentos"]
 
-    return render_template("documentosNascente.html", nascente=nascente, documentos=documentos)
+    return render_template("admin/documentos.html", nascente=nascente, documentos=documentos)
 
 
 #rota que exibe o documento

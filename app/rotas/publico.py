@@ -19,7 +19,7 @@ def inicio():
     log.info(f"{listaNascentesValidas}")
 
     return render_template(
-        "nascentes.html",
+        "publico/inicio.html",
         nascentes=listaNascentesValidas
     )
 
@@ -44,4 +44,4 @@ def mapa():
 
     nascentesJSON = json.dumps(nascentesMapa).replace("<", "\\u003c")
 
-    return render_template("mapa.html", nascentesJSON=nascentesJSON)
+    return render_template("publico/mapa.html", nascentesJSON=nascentesJSON)

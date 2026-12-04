@@ -9,7 +9,7 @@ Fluxo:
   3. POST .../novo  e  POST .../<usuario_id>/excluir  -> só funcionam com o desbloqueio ativo
   4. POST /admin/administradores/bloquear     -> encerra o desbloqueio antes do prazo
 
-Proteções: limite de tentativas erradas, código CSRF nos formulários, não excluir a si mesmo
+Proteções: limite de tentativas erradas, não excluir a si mesmo
 nem o último administrador, e registro (log) de cada tentativa e de cada alteração.
 """
 import logging
@@ -30,7 +30,6 @@ from dao.usuario.readUsuario import (
 )
 from models.usuario import Usuario
 from rotas.decoradores import admin_obrigatorio
-from utils.csrf import csrfValido
 from utils.validacao import emailValido
 
 bp = Blueprint("administradores", __name__, url_prefix="/admin/administradores")
@@ -115,20 +114,12 @@ def _exigirDesbloqueio():
     return redirect(url_for("administradores.painel"))
 
 
-@bp.before_request
-def conferirCsrf():
-    """Todo POST deste grupo de rotas precisa do código CSRF do formulário."""
-    if request.method == "POST" and not csrfValido():
-        flash("O formulário expirou. Tente novamente.", "error")
-        return redirect(url_for("administradores.painel"))
-
-
 def _renderizarPainel(valoresFormulario=None, status=200):
     segundos = _segundosDesbloqueado()
     desbloqueado = segundos > 0
 
     return render_template(
-        "administradores.html",
+        "admin/administradores.html",
         chaveConfigurada=bool(current_app.config["CHAVE_ADMIN_HASH"]),
         desbloqueado=desbloqueado,
         minutosRestantes=(segundos + 59) // 60,

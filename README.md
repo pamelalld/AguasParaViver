@@ -29,7 +29,7 @@ Como base inicial: o Águas para Viver é uma aplicação web para registrar nas
 - **Documentos:** anexar, listar, abrir e excluir arquivos PDF por nascente.
 - **Autenticação:** login, cadastro de novos membros, recuperação de senha por e-mail, logout e controle de acesso por sessão.
 
-Os status utilizados no fluxo são `PENDENTE` e `APROVADA`; a legenda do mapa também prevê `DESAPROVADA`.
+Os status utilizados são `PENDENTE` e `APROVADA`. Nascentes recusadas são excluídas.
 
 ## Divisão de tipos de usuários
 
@@ -170,7 +170,7 @@ no código ou em arquivos versionados.
 
 Para Gmail: ative a verificação em duas etapas, abra *Senhas de app* na conta (myaccount.google.com), crie uma senha e use-a em `MAIL_PASSWORD` **sem espaços**. Nunca compartilhe essa senha; se ela vazar, remova-a na própria conta e crie outra.
 
-Como testar: cadastre um usuário com o e-mail `seuemail+teste@gmail.com` (o Gmail entrega na sua caixa normal), peça a recuperação em `/recuperar-senha`, clique no link recebido e defina a nova senha. O link expira em 30 minutos e só funciona uma vez. A tela sempre mostra a mesma mensagem, exista ou não o e-mail; quando o envio falha, o motivo aparece apenas no log (`docker compose logs --since 3m aguaspviver`, procure por `Falha ao enviar e-mail`).
+Como testar: cadastre um usuário com o e-mail `seuemail+teste@gmail.com` (o Gmail entrega na sua caixa normal), peça a recuperação em `/recuperar-senha`, clique no link recebido e defina a nova senha. O link expira em 30 minutos e só funciona uma vez. O e-mail é enviado em segundo plano (a página não espera o SMTP) e há limite de pedidos: 5 por IP e 3 por e-mail a cada 15 minutos (acima disso a resposta continua igual, mas nada é enviado). A tela sempre mostra a mesma mensagem, exista ou não o e-mail; quando o envio falha, o motivo aparece apenas no log (`docker compose logs --since 3m aguaspviver`, procure por `Falha ao enviar e-mail`).
 
 ## Estrutura do código
 
@@ -185,14 +185,18 @@ app/
     publico.py      início e mapa
     autenticacao.py login, logout, cadastro e recuperação de senha
     nascentes.py    cadastro de nascente
+    seguranca.py    proteção CSRF de todos os POST
+    erros.py        aviso amigável para arquivo grande demais (limite MAX_UPLOAD_MB)
     admin.py        painel, detalhes, edição e histórico (administrador)
     administradores.py  criar/excluir administradores, com chave
     documentos.py   PDFs da nascente (administrador)
     decoradores.py  login_obrigatorio e admin_obrigatorio
   dao/              acesso ao banco (criar/ler/atualizar/excluir) por entidade
   models/           Usuario, Nascente, VisitaNascente e DocumentoNascente
-  utils/            compressão de imagens (WebP) e de PDFs, validações e proteção CSRF
-  templates/        páginas Jinja2 (base.html é o layout comum)
+  utils/            compressão de imagens (WebP) e de PDFs, validações, proteção CSRF e limitador de tentativas
+  templates/        páginas Jinja2, em pastas por assunto (publico, autenticacao, nascentes, admin);
+                    base.html é o layout comum e os arquivos com _ são peças reaproveitadas
+                    (_avisos, _icones, _csrf, _nascente: selo, cartão e resumo de nascente)
   static/           css, js, img e uploads (imagens e documentos enviados)
 ```
 
@@ -213,6 +217,7 @@ app/
 
 - Tudo que é do administrador fica sob `/admin`; o parâmetro da nascente se chama sempre `nascente_id`.
 - Nunca escreva caminhos à mão em `redirect`, `href` ou JavaScript: use `url_for('blueprint.funcao')` (por exemplo `url_for('admin.painel')`). No JavaScript, receba a URL do servidor via Jinja, como o `mapa.html` faz.
+- **Todo** `<form method="POST">` precisa de `{% include "_csrf.html" %}` (sem ele o envio é recusado). Ações que apagam algo usam `data-confirmar="texto"` no `<form>`: o modal de confirmação do site (`main.js`) abre sozinho.
 - Cada arquivo de `rotas/` cria seu Blueprint com `bp = Blueprint("nome", __name__, url_prefix=...)`.
 
 ## Problemas comuns

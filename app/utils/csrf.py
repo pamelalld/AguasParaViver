@@ -5,8 +5,8 @@ site sem que ele perceba. A defesa: cada formulário leva um código secreto (gu
 e o servidor só aceita o POST se o código vier junto.
 
 Uso:
-  - no template, dentro do <form method="POST">:  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  - na rota (ou em um before_request do blueprint):  csrfValido()  -> True/False
+  - no template, dentro do <form method="POST">:  {% include "_csrf.html" %}  (que contém o campo csrf_token)
+  - a conferência é feita para o site inteiro em rotas/seguranca.py, usando csrfValido()
 """
 import hmac
 import secrets

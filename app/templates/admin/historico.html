@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_icones.html" import icone %}
+{% from "_nascente.html" import resumo %}
 
 {% block titulo %}Histórico de visitas{% endblock %}
 
@@ -12,27 +13,10 @@
         <h1>Histórico de Visitas</h1>
         <p class="subtitulo">Nascente #{{ nascente.id }}</p>
 
-        <dl class="info-grid">
-            <div>
-                <dt>Endereço</dt>
-                <dd>{{ nascente.endereco }}</dd>
-            </div>
-            <div>
-                <dt>Status atual</dt>
-                <dd><span class="selo selo-{{ nascente.status | lower }}">{{ nascente.status | capitalize }}</span></dd>
-            </div>
-            <div>
-                <dt>Latitude</dt>
-                <dd>{{ nascente.latitude }}</dd>
-            </div>
-            <div>
-                <dt>Longitude</dt>
-                <dd>{{ nascente.longitude }}</dd>
-            </div>
-        </dl>
+        {{ resumo(nascente) }}
     </div>
 
-    <div class="painel-largo" style="width:min(900px,100%); margin:0 auto;">
+    <div class="lista-visitas">
         {% if visitas %}
             {% for visita in visitas %}
                 <article class="cartao-visita">
@@ -40,14 +24,14 @@
                     <div class="visita-corpo">
                         <img src="{{ url_for('static', filename='uploads/imagens/' + visita.imagem) }}" alt="Imagem da visita" loading="lazy">
                         <div>
-                            <p class="rotulo" style="margin:0;">Descrição</p>
-                            <p class="visita-texto" style="margin:0;">{{ visita.descricao }}</p>
+                            <p class="rotulo">Descrição</p>
+                            <p class="visita-texto">{{ visita.descricao }}</p>
                         </div>
                     </div>
                 </article>
             {% endfor %}
         {% else %}
-            <p class="vazio" style="margin-top:26px;">Nenhuma visita registrada para esta nascente.</p>
+            <p class="vazio">Nenhuma visita registrada para esta nascente.</p>
         {% endif %}
     </div>
 {% endblock %}

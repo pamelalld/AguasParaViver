@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_icones.html" import icone %}
+{% from "_nascente.html" import resumo %}
 
 {% block titulo %}Documentos da nascente{% endblock %}
 
@@ -12,24 +13,7 @@
         <h1>Documentos da Nascente</h1>
 
         <div class="resumo-nascente">
-            <dl class="info-grid">
-                <div>
-                    <dt>Endereço</dt>
-                    <dd>{{ nascente.endereco }}</dd>
-                </div>
-                <div>
-                    <dt>Status atual</dt>
-                    <dd><span class="selo selo-{{ nascente.status | lower }}">{{ nascente.status | capitalize }}</span></dd>
-                </div>
-                <div>
-                    <dt>Latitude</dt>
-                    <dd>{{ nascente.latitude }}</dd>
-                </div>
-                <div>
-                    <dt>Longitude</dt>
-                    <dd>{{ nascente.longitude }}</dd>
-                </div>
-            </dl>
+            {{ resumo(nascente) }}
         </div>
 
         <h2>Documentos carregados</h2>
@@ -46,7 +30,9 @@
 
                         <form action="{{ url_for('documentos.excluir', nascente_id=nascente.id, documento_id=doc.id) }}"
                               method="POST"
-                              onsubmit="return confirm('Tem certeza de que deseja excluir este documento?');">
+                              data-confirmar="Tem certeza de que deseja excluir o documento {{ doc.nome }}? Essa ação não poderá ser desfeita."
+                              data-confirmar-titulo="Excluir documento?">
+                            {% include "_csrf.html" %}
                             <button type="submit" class="btn btn-vermelho btn-pequeno">Excluir</button>
                         </form>
                     </div>
@@ -61,6 +47,7 @@
 
             <form action="{{ url_for('documentos.adicionar', nascente_id=nascente.id) }}"
                   method="POST" enctype="multipart/form-data" data-enviar-uma-vez>
+                {% include "_csrf.html" %}
                 <div class="linha-upload">
                     <label for="documentos">Selecione um arquivo PDF:</label>
                     <input class="entrada" type="file" id="documentos" name="documentos" accept=".pdf" data-tamanho-maximo="{{ config.MAX_CONTENT_LENGTH }}" required>

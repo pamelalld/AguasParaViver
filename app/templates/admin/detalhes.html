@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_icones.html" import icone %}
+{% from "_nascente.html" import selo %}
 
 {% block titulo %}Consultar nascente{% endblock %}
 
@@ -30,7 +31,7 @@
             <dt class="largo">Descrição</dt>
             <dd class="largo">{{ nascente.descricao or "Sem descrição." }}</dd>
             <dt class="largo">Status</dt>
-            <dd class="largo"><span class="selo selo-{{ nascente.status | lower }}">{{ nascente.status | capitalize }}</span></dd>
+            <dd class="largo">{{ selo(nascente.status) }}</dd>
         </dl>
 
         <div class="acoes">

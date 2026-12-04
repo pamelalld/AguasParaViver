@@ -25,7 +25,6 @@
         <ul>
             <li>{{ pin('#4cc23b') }} Nascente aprovada</li>
             <li>{{ pin('#f5c518') }} Aguardando validação</li>
-            <li>{{ pin('#e53935') }} Nascente desaprovada</li>
             <li><span class="ponto-usuario"></span> Sua localização</li>
         </ul>
     </aside>
@@ -62,8 +61,8 @@
         //   [-44.50, -19.78]
         // ];
 
-        const CORES_STATUS = { APROVADA: '#4cc23b', PENDENTE: '#f5c518', DESAPROVADA: '#e53935' };
-        const ROTULOS_STATUS = { APROVADA: 'Aprovada', PENDENTE: 'Pendente', DESAPROVADA: 'Desaprovada' };
+        const CORES_STATUS = { APROVADA: '#4cc23b', PENDENTE: '#f5c518'};
+        const ROTULOS_STATUS = { APROVADA: 'Aprovada', PENDENTE: 'Pendente'};
 
         const map = new maplibregl.Map({
             container: 'mapa',

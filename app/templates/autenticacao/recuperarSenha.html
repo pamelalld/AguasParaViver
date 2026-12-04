@@ -11,7 +11,8 @@
         <h1>Recuperar senha</h1>
         <p class="subtitulo">Informe o e-mail associado à sua conta.</p>
         {% include "_avisos.html" %}
-        <form action="{{ url_for('autenticacao.recuperarSenha') }}" method="POST">
+        <form action="{{ url_for('autenticacao.recuperarSenha') }}" method="POST" data-enviar-uma-vez>
+            {% include "_csrf.html" %}
             <div class="campo">
                 <label for="email">E-mail</label>
                 <input class="entrada" id="email" name="email" type="email" autocomplete="email" required>

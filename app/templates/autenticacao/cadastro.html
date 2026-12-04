@@ -14,7 +14,8 @@
 
         {% include "_avisos.html" %}
 
-        <form action="{{ url_for('autenticacao.cadastro') }}" method="POST">
+        <form action="{{ url_for('autenticacao.cadastro') }}" method="POST" data-enviar-uma-vez>
+            {% include "_csrf.html" %}
             <div class="campo">
                 <label for="nomeUsuario">Nome</label>
                 <input class="entrada" id="nomeUsuario" name="nomeUsuario" type="text" autocomplete="name" value="{{ nome_usuario|default('') }}" required>

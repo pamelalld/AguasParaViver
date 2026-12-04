@@ -27,7 +27,7 @@ def painel():
     nascentesPendentes = listarNascentesPendentes()
     nascentesAprovadas = listarNascentesValidas()
 
-    return render_template("dashboardNascentes.html", nascentesPendentes=nascentesPendentes, nascentesAprovadas=nascentesAprovadas)
+    return render_template("admin/painel.html", nascentesPendentes=nascentesPendentes, nascentesAprovadas=nascentesAprovadas)
 
 
 @bp.route("/<int:nascente_id>")
@@ -39,7 +39,7 @@ def detalhes(nascente_id):
     if nascente is None:
         return nascenteNaoEncontrada()
 
-    return render_template("detalhesNascente.html", nascente=nascente)
+    return render_template("admin/detalhes.html", nascente=nascente)
 
 
 @bp.route("/<int:nascente_id>/historico")
@@ -53,7 +53,7 @@ def historico(nascente_id):
 
     visitas = listarVisitasNascente(nascente_id)
 
-    return render_template("historicoVisitas.html", nascente=nascente, visitas=visitas)
+    return render_template("admin/historico.html", nascente=nascente, visitas=visitas)
 
 
 # Alteração: cada ação tem a sua rota (antes uma só rota decidia por um campo escondido "acao")
@@ -133,7 +133,7 @@ def editar(nascente_id):
         flash("Alterações salvas e visita registrada no histórico.", "success")
         return redirect(url_for("admin.detalhes", nascente_id=nascente_id))
 
-    return render_template("editarNascente.html", nascente=nascente)
+    return render_template("admin/editar.html", nascente=nascente)
 
 
 @bp.route("/<int:nascente_id>/validar", methods=["POST"])

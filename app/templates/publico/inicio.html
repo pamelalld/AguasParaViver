@@ -31,26 +31,4 @@
         {% endif %}
     </section>
 
-    <!-- <section>
-        <h2 class="titulo-secao">Nascentes da cidade</h2>
-
-        {% if aprovadas %}
-            <div class="grade-cartoes">
-                {% for nascente in aprovadas %}
-                    <article class="cartao">
-                        <img src="{{ url_for('static', filename='uploads/' + nascente.imagem) }}"
-                             alt="Imagem da nascente" loading="lazy">
-                        <div class="cartao-corpo">
-                            <span class="cartao-endereco">{{ nascente.endereco }}</span>
-                            {% if nascente.descricao %}
-                                <p class="cartao-descricao">{{ nascente.descricao }}</p>
-                            {% endif %}
-                        </div>
-                    </article>
-                {% endfor %}
-            </div>
-        {% else %}
-            <p class="vazio">Ainda não existem nascentes aprovadas.</p>
-        {% endif %}
-    </section> -->
 {% endblock %}

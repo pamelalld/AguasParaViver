@@ -1,6 +1,7 @@
 """Autenticação: login, logout, cadastro de membro e recuperação de senha."""
 import hashlib
 import re
+import threading
 
 from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
 from flask_mail import Message
@@ -10,6 +11,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from dao.usuario.createUsuario import inserirUsuario
 from extensions import db, mail
 from models.usuario import Usuario
+from utils.limitador import Limitador
 
 bp = Blueprint("autenticacao", __name__)
 
@@ -17,6 +19,21 @@ bp = Blueprint("autenticacao", __name__)
 #Rotas de login, logout e cadastro de usuario
 
 TOKEN_RECUPERACAO_MAX_AGE = 30 * 60
+
+# Limites do pedido de recuperação de senha (por 15 minutos): evita sobrecarregar o e-mail do site
+# e evita encher a caixa de entrada de uma pessoa com mensagens.
+limitePorIp = Limitador(maximo=5, janelaSegundos=15 * 60)
+limitePorEmail = Limitador(maximo=3, janelaSegundos=15 * 60)
+
+
+def _enviarEmailEmSegundoPlano(app, mensagem):
+    """Envia o e-mail fora da requisição: o SMTP pode demorar vários segundos e a página não precisa esperar.
+    O motivo de qualquer falha vai para o log."""
+    with app.app_context():
+        try:
+            mail.send(mensagem)
+        except Exception:
+            app.logger.exception("Falha ao enviar e-mail de recuperação de senha")
 
 
 def _impressao_senha(usuario):
@@ -51,12 +68,22 @@ def _email_valido(email):
 @bp.route("/recuperar-senha", methods=["GET", "POST"])
 def recuperarSenha():
     if request.method == "POST":
+        if not limitePorIp.registrar(request.remote_addr):
+            current_app.logger.warning(f"Recuperação de senha: limite por IP excedido ({request.remote_addr})")
+            flash("Muitas solicitações. Aguarde alguns minutos e tente de novo.", "error")
+            return render_template("autenticacao/recuperarSenha.html"), 429
+
         email = request.form.get("email", "").strip().lower()
         if not _email_valido(email):
             flash("Informe um e-mail válido.", "error")
-            return render_template("recuperarSenha.html")
+            return render_template("autenticacao/recuperarSenha.html")
 
         usuario = Usuario.query.filter_by(email=email).first()
+        # Acima do limite por e-mail, nada é enviado e a resposta continua igual (não revela nada).
+        if usuario and not limitePorEmail.registrar(email):
+            current_app.logger.warning(f"Recuperação de senha: limite por e-mail excedido ({email})")
+            usuario = None
+
         if usuario:
             try:
                 token = _gerar_token_recuperacao(usuario)
@@ -76,22 +103,26 @@ def recuperarSenha():
                         f'<p><a href="{link}">Redefinir minha senha</a></p>'
                     ),
                 )
-                mail.send(mensagem)
+                threading.Thread(
+                    target=_enviarEmailEmSegundoPlano,
+                    args=(current_app._get_current_object(), mensagem),
+                    daemon=True,
+                ).start()
             except Exception:
-                current_app.logger.exception("Falha ao enviar e-mail de recuperação de senha")
+                current_app.logger.exception("Falha ao preparar e-mail de recuperação de senha")
 
         # A resposta é igual para e-mails cadastrados e não cadastrados.
         flash("Se o e-mail estiver cadastrado, você receberá instruções para redefinir sua senha.", "success")
         return redirect(url_for("autenticacao.recuperarSenha"))
 
-    return render_template("recuperarSenha.html")
+    return render_template("autenticacao/recuperarSenha.html")
 
 
 @bp.route("/redefinir-senha/<token>", methods=["GET", "POST"])
 def redefinirSenha(token):
     usuario = _validar_token_recuperacao(token)
     if usuario is None:
-        return render_template("redefinirSenha.html", token_valido=False), 400
+        return render_template("autenticacao/redefinirSenha.html", token_valido=False), 400
 
     if request.method == "POST":
         senha = request.form.get("senha", "")
@@ -108,14 +139,14 @@ def redefinirSenha(token):
                 db.session.rollback()
                 current_app.logger.exception("Falha ao atualizar senha do usuário")
                 flash("Não foi possível atualizar a senha. Tente novamente.", "error")
-                return render_template("redefinirSenha.html", token_valido=True, token=token)
+                return render_template("autenticacao/redefinirSenha.html", token_valido=True, token=token)
 
             flash("Senha redefinida com sucesso. Entre com sua nova senha.", "success")
             return redirect(url_for("autenticacao.login"))
 
-        return render_template("redefinirSenha.html", token_valido=True, token=token)
+        return render_template("autenticacao/redefinirSenha.html", token_valido=True, token=token)
 
-    return render_template("redefinirSenha.html", token_valido=True, token=token)
+    return render_template("autenticacao/redefinirSenha.html", token_valido=True, token=token)
 
 
 @bp.route("/login", methods=["GET", "POST"])
@@ -147,7 +178,7 @@ def login():
         else:
             flash("Usuário não encontrado.", "error")
 
-    return render_template("login.html")
+    return render_template("autenticacao/login.html")
 
 
 @bp.route("/logout")
@@ -192,4 +223,4 @@ def cadastro():
         flash("Cadastro realizado com sucesso!", "success")
         return redirect(url_for("autenticacao.login"))
 
-    return render_template("register.html")
+    return render_template("autenticacao/cadastro.html")

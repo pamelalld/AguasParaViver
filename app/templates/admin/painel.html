@@ -1,19 +1,7 @@
 {% extends "base.html" %}
+{% from "_nascente.html" import cartao %}
 
 {% block titulo %}Painel de nascentes{% endblock %}
-
-{% macro cartao(nascente, destino) %}
-    <a href="{{ destino }}" class="cartao">
-        <img src="{{ url_for('static', filename='uploads/imagens/' + nascente.imagem) }}" alt="Imagem da nascente" loading="lazy">
-        <div class="cartao-corpo">
-            <span class="cartao-endereco">{{ nascente.endereco }}</span>
-            {% if nascente.descricao %}
-                <p class="cartao-descricao">{{ nascente.descricao }}</p>
-            {% endif %}
-            <span class="selo selo-{{ nascente.status | lower }}">{{ nascente.status | capitalize }}</span>
-        </div>
-    </a>
-{% endmacro %}
 
 {% block conteudo %}
     <h1 class="titulo-pagina">Painel de nascentes</h1>

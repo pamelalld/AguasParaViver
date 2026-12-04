@@ -21,7 +21,7 @@
             <p class="subtitulo">Para ver, criar ou excluir administradores, digite a chave de administração.</p>
 
             <form action="{{ url_for('administradores.desbloquear') }}" method="POST" autocomplete="off" data-enviar-uma-vez>
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% include "_csrf.html" %}
 
                 <div class="campo">
                     <label for="chave">Chave de administração</label>
@@ -43,7 +43,7 @@
             <div class="barra-desbloqueio">
                 <span>Tela liberada por mais cerca de <strong>{{ minutosRestantes }} min</strong>.</span>
                 <form action="{{ url_for('administradores.bloquear') }}" method="POST">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% include "_csrf.html" %}
                     <button type="submit" class="btn btn-azul btn-pequeno">Bloquear agora</button>
                 </form>
             </div>
@@ -64,7 +64,7 @@
                         <form action="{{ url_for('administradores.excluir', usuario_id=admin.id) }}" method="POST"
                               data-confirmar="Tem certeza de que deseja excluir o administrador {{ admin.nomeUsuario }} ({{ admin.email }})? Ele perderá o acesso ao painel. Essa ação não poderá ser desfeita."
                               data-confirmar-titulo="Excluir administrador?">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            {% include "_csrf.html" %}
                             <button type="submit" class="btn btn-vermelho btn-pequeno">Excluir</button>
                         </form>
                     {% endif %}
@@ -75,7 +75,7 @@
                 <h2>Novo administrador</h2>
 
                 <form action="{{ url_for('administradores.novo') }}" method="POST" autocomplete="off" data-enviar-uma-vez>
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% include "_csrf.html" %}
 
                     <div class="campo">
                         <label for="nomeUsuario">Nome</label>
