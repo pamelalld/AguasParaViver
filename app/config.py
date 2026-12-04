@@ -39,6 +39,26 @@ def _inteira(nome, padrao):
         raise RuntimeError(f"Valor inválido em {nome}: {valor!r}. Use um número inteiro.")
 
 
+def _hashChaveAdmin():
+    """CHAVE_ADMIN_HASH do .env (hash gerado por app/gerarHashChave.py) ou None se não foi definida.
+
+    Confere o formato: um hash do Werkzeug é "método$sal$resultado" (2 cifrões). Se o Docker
+    Compose "comeu" parte do valor por causa do "$", o site avisa em vez de aceitar uma chave
+    que nunca vai funcionar.
+    """
+    valor = os.environ.get("CHAVE_ADMIN_HASH", "").strip()
+    if not valor:
+        return None
+
+    if valor.count("$") != 2 or not valor.startswith(("scrypt:", "pbkdf2:")):
+        raise RuntimeError(
+            "CHAVE_ADMIN_HASH com formato inválido (provavelmente os \"$\" foram interpretados pelo Docker). "
+            "Gere de novo com app/gerarHashChave.py e coloque o valor entre aspas simples no .env."
+        )
+
+    return valor
+
+
 def _urlBanco():
     """DATABASE_URL (ex.: sqlite:///dev.db) tem prioridade; sem ela, usa o MySQL das variáveis MYSQL_*."""
     url = os.environ.get("DATABASE_URL", "").strip()
@@ -77,6 +97,12 @@ def carregarConfig():
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
 
         CRIAR_USUARIOS_PADRAO=_booleana("CRIAR_USUARIOS_PADRAO", True),
+
+        # Chave que libera a tela de administradores (só o hash fica no .env; veja o README)
+        CHAVE_ADMIN_HASH=_hashChaveAdmin(),
+        ADMIN_CHAVE_MINUTOS=_inteira("ADMIN_CHAVE_MINUTOS", 10),            # quanto tempo a tela fica liberada
+        ADMIN_CHAVE_TENTATIVAS=_inteira("ADMIN_CHAVE_TENTATIVAS", 5),       # erros permitidos...
+        ADMIN_CHAVE_JANELA_MIN=_inteira("ADMIN_CHAVE_JANELA_MIN", 15),      # ...dentro de quantos minutos
         PROXY_CONFIAVEIS=_inteira("TRUST_PROXY", 0),
     )
 

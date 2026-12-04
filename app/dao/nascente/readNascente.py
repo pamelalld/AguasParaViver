@@ -1,41 +1,23 @@
 from extensions import db
 from models.nascente import Nascente
 
+# As funções de leitura NÃO capturam exceções: se o banco falhar, o erro sobe, o Flask
+# registra o traceback no log e responde 500. Antes elas devolviam {"erro": ...}, e as
+# páginas quebravam mais adiante com uma mensagem confusa.
+
+
 def listarNascentes():
-    try:
-        nascentes = Nascente.query.all()
+    return Nascente.query.all()
 
-        return nascentes
-
-    except Exception as e:
-        return {"erro": str(e)}
 
 def listarNascentesValidas():
-    try:
-        nascentes = Nascente.query.filter_by(status="APROVADA").all()
+    return Nascente.query.filter_by(status="APROVADA").all()
 
-        return nascentes
-
-    except Exception as e:
-        return {"erro": str(e)}
 
 def listarNascentesPendentes():
-    try:
-        nascentes = Nascente.query.filter_by(status="PENDENTE").all()
+    return Nascente.query.filter_by(status="PENDENTE").all()
 
-        return nascentes
-    
-    except Exception as e:
-        return {"erro": str(e)}
 
 def buscarNascentePorId(id):
-    try:
-        nascente = db.session.get(Nascente, id)
-
-        if not nascente:
-            return {"erro": "Nascente não encontrada."}
-
-        return nascente
-
-    except Exception as e:
-        return {"erro": str(e)}
+    """Devolve a Nascente ou None se o id não existir (única forma de buscar por id nas rotas)."""
+    return db.session.get(Nascente, id)

@@ -123,6 +123,9 @@ Todas as configurações ficam no arquivo `.env` da raiz (que **nunca** deve ser
 | `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_DEFAULT_SENDER` | para enviar e-mails | — | Conta de envio. `MAIL_DEFAULT_SENDER` pode ser omitido (usa o `MAIL_USERNAME`). |
 | `SESSION_COOKIE_SECURE` | não | `true` | O cookie de sessão só trafega em HTTPS. Use `false` apenas se acessar por `http` fora de `localhost`. |
 | `CRIAR_USUARIOS_PADRAO` | não | `true` | Cria os [usuários padrão](#usuários-padrão) se eles não existirem. Em produção, use `false`. |
+| `MAX_UPLOAD_MB` | não | `25` | Tamanho máximo de cada envio (foto ou PDF), em megabytes. Acima disso o site avisa e recusa o arquivo. |
+| `CHAVE_ADMIN_HASH` | não | vazio | Hash da chave que libera a tela de [administradores](#administradores-e-a-chave). Sem ela a tela fica desativada. Valor entre **aspas simples**. |
+| `ADMIN_CHAVE_MINUTOS`, `ADMIN_CHAVE_TENTATIVAS`, `ADMIN_CHAVE_JANELA_MIN` | não | `10`, `5`, `15` | Minutos que a tela fica liberada após acertar a chave; quantos erros são permitidos dentro de quantos minutos. |
 | `TRUST_PROXY` | não | `0` | Quantidade de proxies confiáveis na frente do site (ex.: `1` com nginx/HTTPS). Faz os links de e-mail saírem com `https://`. |
 
 Regras do `.env`: formato `NOME=valor`, sem espaços em volta do `=` e sem aspas. Valores inválidos (por exemplo `SESSION_COOKIE_SECURE=talvez`) fazem o site avisar o erro ao iniciar.
@@ -137,6 +140,21 @@ Na primeira execução (e sempre que algum deles não existir), o `seed.py` cria
 | Membro | `membro@aguasparaviver.com` | `membro123` |
 
 Na tela de login é preciso marcar o tipo correspondente (Administrador ou Membro). Usuários que **já existem não são alterados**: se a senha for trocada (inclusive pela recuperação de senha), ela não volta ao padrão no próximo reinício. Essas senhas são públicas; fora de testes, defina `CRIAR_USUARIOS_PADRAO=false` ou troque as senhas.
+
+## Administradores e a chave
+
+A tela **Administradores** (ícone de escudo no menu, `/admin/administradores`) cria e exclui administradores. Qualquer administrador logado chega até ela, mas só avança quem souber a **chave de administração**, que só o responsável deve conhecer.
+
+Configurar a chave (uma vez):
+
+1. Gere a linha do `.env` (a chave é digitada sem aparecer na tela e **não fica guardada em texto**):
+   ```powershell
+   docker compose run --rm aguaspviver python gerarHashChave.py
+   ```
+2. Copie a linha `CHAVE_ADMIN_HASH='...'` para o `.env`, **com as aspas simples**.
+3. `docker compose up --build -d`.
+
+Como funciona: acertar a chave libera a tela por 10 minutos (ou até clicar em "Bloquear agora"). São permitidos 5 erros a cada 15 minutos por administrador. Não é possível excluir a própria conta nem o último administrador. Tentativas, criações e exclusões aparecem no log (`docker compose logs aguaspviver`, linhas `[ADMINISTRADORES]`). Para trocar a chave, gere outro hash e reinicie o site.
 
 ## Recuperação de senha por e-mail
 
@@ -168,11 +186,12 @@ app/
     autenticacao.py login, logout, cadastro e recuperação de senha
     nascentes.py    cadastro de nascente
     admin.py        painel, detalhes, edição e histórico (administrador)
+    administradores.py  criar/excluir administradores, com chave
     documentos.py   PDFs da nascente (administrador)
     decoradores.py  login_obrigatorio e admin_obrigatorio
   dao/              acesso ao banco (criar/ler/atualizar/excluir) por entidade
   models/           Usuario, Nascente, VisitaNascente e DocumentoNascente
-  utils/            compressão de imagens (WebP) e de PDFs
+  utils/            compressão de imagens (WebP) e de PDFs, validações e proteção CSRF
   templates/        páginas Jinja2 (base.html é o layout comum)
   static/           css, js, img e uploads (imagens e documentos enviados)
 ```
@@ -187,6 +206,7 @@ app/
 | `/nascentes/nova` | GET/POST | usuário logado |
 | `/admin/nascentes` | GET | administrador |
 | `/admin/nascentes/<nascente_id>` (+ `/editar`, `/historico`) | GET (+ POST em `/editar`) | administrador |
+| `/admin/administradores` (+ `/desbloquear`, `/bloquear`, `/novo`, `/<usuario_id>/excluir`) | GET/POST | administrador (+ chave) |
 | `/admin/nascentes/<nascente_id>/documentos` (+ `/<documento_id>`, `/<documento_id>/excluir`, `/adicionar`) | GET/POST | administrador |
 
 ### Convenções

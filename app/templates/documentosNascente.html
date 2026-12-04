@@ -60,10 +60,10 @@
             <h2>Adicionar documentos</h2>
 
             <form action="{{ url_for('documentos.adicionar', nascente_id=nascente.id) }}"
-                  method="POST" enctype="multipart/form-data">
+                  method="POST" enctype="multipart/form-data" data-enviar-uma-vez>
                 <div class="linha-upload">
                     <label for="documentos">Selecione um arquivo PDF:</label>
-                    <input class="entrada" type="file" id="documentos" name="documentos" accept=".pdf" required>
+                    <input class="entrada" type="file" id="documentos" name="documentos" accept=".pdf" data-tamanho-maximo="{{ config.MAX_CONTENT_LENGTH }}" required>
                     <button type="submit" class="btn btn-verde btn-pequeno">Adicionar</button>
                 </div>
             </form>

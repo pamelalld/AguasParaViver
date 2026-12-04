@@ -15,6 +15,7 @@
             <h2>Excluir nascente?</h2>
             <p>
                 Tem certeza que deseja excluir esta nascente?
+                O histórico de visitas, os documentos e as fotos dela também serão apagados.
                 Essa ação não poderá ser desfeita.
             </p>
 
@@ -29,7 +30,7 @@
             </div>
         </dialog>
 
-        <form action="{{ url_for('admin.editar', nascente_id=nascente.id) }}" method="POST" enctype="multipart/form-data">
+        <form action="{{ url_for('admin.editar', nascente_id=nascente.id) }}" method="POST" enctype="multipart/form-data" data-enviar-uma-vez>
 
             <div class="linha-imagem">
                 <img id="imagemAtual" src="{{ url_for('static', filename='uploads/imagens/' + nascente.imagem) }}" alt="Imagem da nascente">
@@ -38,7 +39,7 @@
                     {{ icone('lapis') }}
                     <span class="oculto">Trocar imagem</span>
                 </label>
-                <input class="oculto" type="file" id="imagem" name="imagem" accept="image/*" data-previa="imagemAtual">
+                <input class="oculto" type="file" id="imagem" name="imagem" accept="image/*" data-previa="imagemAtual" data-tamanho-maximo="{{ config.MAX_CONTENT_LENGTH }}">
             </div>
             <p class="ajuda" style="margin-top:-8px; margin-bottom:16px;">
                 Caso nenhuma imagem seja selecionada, a imagem atual será mantida.
@@ -76,13 +77,14 @@
 
             <div class="acoes">
                 {% if nascente.status == "PENDENTE" %}
-                    <button type="submit" name="acao" value="validar" class="btn btn-verde">Validar</button>
-                    <button type="submit" name="acao" value="invalidar" class="btn btn-vermelho">Invalidar</button>
+                    <button type="submit" formaction="{{ url_for('admin.validar', nascente_id=nascente.id) }}" class="btn btn-verde">Validar</button>
                 {% elif nascente.status == "APROVADA" %}
-                    <button type="submit" name="acao" value="salvar" class="btn btn-verde">Salvar</button>
-                    <button type="submit" name="acao" value="invalidar" class="btn btn-vermelho" id="botaoInvalidar"> Invalidar nascente</button>
+                    <button type="submit" class="btn btn-verde">Salvar</button>
                 {% endif %}
+                <button type="button" id="botaoExcluir" class="btn btn-vermelho">Excluir nascente</button>
             </div>
         </form>
+
+        <form id="formExcluir" action="{{ url_for('admin.excluir', nascente_id=nascente.id) }}" method="POST"></form>
     </div>
 {% endblock %}

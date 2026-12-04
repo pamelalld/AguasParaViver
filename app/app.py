@@ -8,6 +8,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from config import carregarConfig
 from extensions import db, mail
 from seed import criarUsuariosPadrao
+from utils.csrf import tokenCsrf
 
 # Os models precisam ser importados antes do create_all() para as tabelas serem criadas.
 import models.nascente  # noqa: F401
@@ -23,6 +24,7 @@ def injetar_dados_usuario():
         "usuario_logado": session.get("usuario"),
         "tipo_usuario": session.get("tipoUsuario"),
         "is_admin": session.get("tipoUsuario") == "ADMINISTRADOR",
+        "csrf_token": tokenCsrf,   # nos templates: {{ csrf_token() }} (veja utils/csrf.py)
     }
 
 

@@ -136,6 +136,7 @@ def login():
 
             session.clear()
 
+            session["usuarioId"] = usuario.id
             session["usuario"] = usuario.nomeUsuario
             session["tipoUsuario"] = usuario.tipoUsuario
 

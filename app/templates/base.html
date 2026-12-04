@@ -29,9 +29,13 @@
             {% endif %}
 
             {% if admin %}
-                <a class="nav-item {{ 'ativo' if request.path.startswith('/admin') }}"
+                <a class="nav-item {{ 'ativo' if request.path.startswith('/admin/nascentes') }}"
                    href="{{ url_for('admin.painel') }}" title="Painel de nascentes" aria-label="Painel de nascentes">
                     {{ icone('painel') }}
+                </a>
+                <a class="nav-item {{ 'ativo' if request.path.startswith('/admin/administradores') }}"
+                   href="{{ url_for('administradores.painel') }}" title="Administradores" aria-label="Administradores">
+                    {{ icone('escudo') }}
                 </a>
             {% endif %}
 

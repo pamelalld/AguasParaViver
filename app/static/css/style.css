@@ -434,3 +434,24 @@ dialog.modal::backdrop { background: rgba(0, 20, 60, .55); }
     background: #c62828;
     color: white;
 }
+
+
+/* ---------- Administradores ---------- */
+.barra-desbloqueio {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--fundo); border-radius: 12px; padding: 10px 18px; font-size: .9rem;
+}
+.barra-desbloqueio form { margin: 0; }
+.admin-linha {
+  display: flex; align-items: center; gap: 14px; padding: 10px 16px;
+  border: 1.5px solid var(--borda); border-radius: 12px; margin-bottom: 10px;
+}
+.admin-linha .icone { color: var(--azul); width: 30px; height: 30px; flex: none; }
+.admin-linha form { margin: 0; }
+.admin-dados { flex: 1; min-width: 0; display: grid; }
+.admin-nome { font-weight: 700; font-size: .92rem; overflow-wrap: anywhere; }
+.admin-email { font-size: .82rem; color: var(--texto-suave); overflow-wrap: anywhere; }
+
+/* Botões do modal de confirmação genérico (data-confirmar, veja main.js) */
+.btn-modal-cancelar { background: #e5eaf0; color: #333; }
+.btn-modal-confirmar { background: #c62828; color: #fff; }
