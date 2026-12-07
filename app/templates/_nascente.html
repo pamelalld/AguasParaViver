@@ -1,0 +1,42 @@
+{#- Componentes de nascente reutilizáveis. Uso: {% from "_nascente.html" import selo, cartao, resumo %} -#}
+
+{#- Etiqueta colorida do status (Pendente / Aprovada / Desaprovada) -#}
+{% macro selo(status) -%}
+<span class="selo selo-{{ status | lower }}">{{ status | capitalize }}</span>
+{%- endmacro %}
+
+{#- Cartão com foto, endereço, descrição e status; "destino" é o endereço aberto ao clicar -#}
+{% macro cartao(nascente, destino) %}
+    <a href="{{ destino }}" class="cartao">
+        <img src="{{ url_for('static', filename='uploads/imagens/' + nascente.imagem) }}" alt="Imagem da nascente" loading="lazy">
+        <div class="cartao-corpo">
+            <span class="cartao-endereco">{{ nascente.endereco }}</span>
+            {% if nascente.descricao %}
+                <p class="cartao-descricao">{{ nascente.descricao }}</p>
+            {% endif %}
+            {{ selo(nascente.status) }}
+        </div>
+    </a>
+{% endmacro %}
+
+{#- Bloco "endereço, status, latitude e longitude" das telas de histórico e documentos -#}
+{% macro resumo(nascente) %}
+<dl class="info-grid">
+    <div>
+        <dt>Endereço</dt>
+        <dd>{{ nascente.endereco }}</dd>
+    </div>
+    <div>
+        <dt>Status atual</dt>
+        <dd>{{ selo(nascente.status) }}</dd>
+    </div>
+    <div>
+        <dt>Latitude</dt>
+        <dd>{{ nascente.latitude }}</dd>
+    </div>
+    <div>
+        <dt>Longitude</dt>
+        <dd>{{ nascente.longitude }}</dd>
+    </div>
+</dl>
+{% endmacro %}

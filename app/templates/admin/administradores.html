@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+
+{% block titulo %}Administradores{% endblock %}
+
+{% block conteudo %}
+    <div class="painel painel-largo">
+        <a class="btn-voltar" href="{{ url_for('admin.painel') }}" title="Voltar ao painel" aria-label="Voltar ao painel">
+            {{ icone('voltar') }}
+        </a>
+
+        <h1>Administradores</h1>
+
+        {% if not chaveConfigurada %}
+            <p class="vazio">
+                Este recurso está desativado: a chave de administração não foi configurada.
+                Veja a variável <strong>CHAVE_ADMIN_HASH</strong> no README.
+            </p>
+
+        {% elif not desbloqueado %}
+            <p class="subtitulo">Para ver, criar ou excluir administradores, digite a chave de administração.</p>
+
+            <form action="{{ url_for('administradores.desbloquear') }}" method="POST" autocomplete="off" data-enviar-uma-vez>
+                {% include "_csrf.html" %}
+
+                <div class="campo">
+                    <label for="chave">Chave de administração</label>
+                    <div class="senha">
+                        <input class="entrada" id="chave" name="chave" type="password" autocomplete="off" required>
+                        <button type="button" data-alternar-senha="chave" aria-label="Mostrar chave" aria-pressed="false">
+                            <span data-icone="ocultar">{{ icone('ocultar') }}</span>
+                            <span data-icone="ver" hidden>{{ icone('ver') }}</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="acoes">
+                    <button type="submit" class="btn btn-azul">Desbloquear</button>
+                </div>
+            </form>
+
+        {% else %}
+            <div class="barra-desbloqueio">
+                <span>Tela liberada por mais cerca de <strong>{{ minutosRestantes }} min</strong>.</span>
+                <form action="{{ url_for('administradores.bloquear') }}" method="POST">
+                    {% include "_csrf.html" %}
+                    <button type="submit" class="btn btn-azul btn-pequeno">Bloquear agora</button>
+                </form>
+            </div>
+
+            <h2>Administradores cadastrados</h2>
+
+            {% for admin in administradores %}
+                <div class="admin-linha">
+                    {{ icone('escudo') }}
+                    <div class="admin-dados">
+                        <span class="admin-nome">{{ admin.nomeUsuario }}</span>
+                        <span class="admin-email">{{ admin.email }}</span>
+                    </div>
+
+                    {% if admin.id == usuarioAtualId %}
+                        <span class="selo selo-aprovada">Você</span>
+                    {% else %}
+                        <form action="{{ url_for('administradores.excluir', usuario_id=admin.id) }}" method="POST"
+                              data-confirmar="Tem certeza de que deseja excluir o administrador {{ admin.nomeUsuario }} ({{ admin.email }})? Ele perderá o acesso ao painel. Essa ação não poderá ser desfeita."
+                              data-confirmar-titulo="Excluir administrador?">
+                            {% include "_csrf.html" %}
+                            <button type="submit" class="btn btn-vermelho btn-pequeno">Excluir</button>
+                        </form>
+                    {% endif %}
+                </div>
+            {% endfor %}
+
+            <div class="caixa-adicionar">
+                <h2>Novo administrador</h2>
+
+                <form action="{{ url_for('administradores.novo') }}" method="POST" autocomplete="off" data-enviar-uma-vez>
+                    {% include "_csrf.html" %}
+
+                    <div class="campo">
+                        <label for="nomeUsuario">Nome</label>
+                        <input class="entrada" id="nomeUsuario" name="nomeUsuario" type="text" maxlength="100"
+                               value="{{ valores.get('nomeUsuario', '') }}" required>
+                    </div>
+
+                    <div class="campo">
+                        <label for="email">E-mail</label>
+                        <input class="entrada" id="email" name="email" type="email" maxlength="150"
+                               value="{{ valores.get('email', '') }}" required>
+                    </div>
+
+                    <div class="campo">
+                        <label for="senha">Senha</label>
+                        <div class="senha">
+                            <input class="entrada" id="senha" name="senha" type="password" autocomplete="new-password" minlength="8" required>
+                            <button type="button" data-alternar-senha="senha" aria-label="Mostrar senha" aria-pressed="false">
+                                <span data-icone="ocultar">{{ icone('ocultar') }}</span>
+                                <span data-icone="ver" hidden>{{ icone('ver') }}</span>
+                            </button>
+                        </div>
+                        <p class="ajuda">Mínimo de 8 caracteres.</p>
+                    </div>
+
+                    <div class="campo">
+                        <label for="confirmarSenha">Confirmar senha</label>
+                        <div class="senha">
+                            <input class="entrada" id="confirmarSenha" name="confirmarSenha" type="password" autocomplete="new-password" required>
+                            <button type="button" data-alternar-senha="confirmarSenha" aria-label="Mostrar senha" aria-pressed="false">
+                                <span data-icone="ocultar">{{ icone('ocultar') }}</span>
+                                <span data-icone="ver" hidden>{{ icone('ver') }}</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="acoes">
+                        <button type="submit" class="btn btn-verde">Criar administrador</button>
+                    </div>
+                </form>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

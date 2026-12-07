@@ -54,7 +54,80 @@
     if (!img) return;
     input.addEventListener("change", function () {
       var arquivo = input.files && input.files[0];
-      if (arquivo) img.src = URL.createObjectURL(arquivo);
+      var maximo = parseInt(input.getAttribute("data-tamanho-maximo"), 10) || 0;
+      if (arquivo && (!maximo || arquivo.size <= maximo)) img.src = URL.createObjectURL(arquivo);
+    });
+  });
+
+  // Aviso mostrado pelo próprio JavaScript (mesmo visual dos avisos do servidor)
+  function mostrarAviso(texto) {
+    var principal = document.querySelector("main.principal");
+    if (!principal) return;
+    var antigo = principal.querySelector("[data-aviso-js]");
+    if (antigo) antigo.remove();
+    var caixa = document.createElement("div");
+    caixa.className = "avisos";
+    caixa.setAttribute("role", "alert");
+    caixa.setAttribute("data-aviso-js", "");
+    var p = document.createElement("p");
+    p.className = "aviso aviso-erro";
+    p.textContent = texto;
+    caixa.appendChild(p);
+    principal.insertBefore(caixa, principal.firstChild);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // Arquivo acima do limite: avisa na hora e descarta a escolha (o servidor também confere)
+  document.querySelectorAll("input[type='file'][data-tamanho-maximo]").forEach(function (campo) {
+    var maximo = parseInt(campo.getAttribute("data-tamanho-maximo"), 10);
+    if (!maximo) return;
+    campo.addEventListener("change", function () {
+      var arquivo = campo.files && campo.files[0];
+      if (arquivo && arquivo.size > maximo) {
+        campo.value = "";
+        mostrarAviso("O arquivo é grande demais. O limite é de " + Math.round(maximo / 1048576) + " MB.");
+      }
+    });
+  });
+
+  // Evita envio duplo: formulários marcados com data-enviar-uma-vez desabilitam os botões ao enviar
+  document.querySelectorAll("form[data-enviar-uma-vez]").forEach(function (form) {
+    var enviando = false;
+    var botoes = form.querySelectorAll("button[type='submit']");
+
+    function liberar() {
+      enviando = false;
+      botoes.forEach(function (botao) {
+        botao.disabled = false;
+        if (botao.hasAttribute("data-texto-original")) {
+          botao.textContent = botao.getAttribute("data-texto-original");
+          botao.removeAttribute("data-texto-original");
+        }
+      });
+    }
+
+    form.addEventListener("submit", function (event) {
+      if (enviando) {
+        event.preventDefault();
+        return;
+      }
+      enviando = true;
+      var clicado = event.submitter;
+      // adiado para depois do envio começar: botão desabilitado antes disso não entraria no formulário
+      setTimeout(function () {
+        botoes.forEach(function (botao) { botao.disabled = true; });
+        if (clicado && clicado.type === "submit") {
+          clicado.setAttribute("data-texto-original", clicado.textContent);
+          clicado.textContent = "Enviando…";
+        }
+      }, 0);
+      // se a rede falhar e a página continuar aberta, libera de novo depois de 1 minuto
+      setTimeout(liberar, 60000);
+    });
+
+    // voltar pelo botão do navegador pode trazer a página "congelada" com os botões desabilitados
+    window.addEventListener("pageshow", function (evento) {
+      if (evento.persisted) liberar();
     });
   });
 
@@ -90,28 +163,58 @@ document.querySelectorAll(".carrossel").forEach(function (carrossel) {
     }, 1000);
   });
 
-  // Confirmação personalizada de exclusão de nascente
-  var botaoInvalidar = document.getElementById("botaoInvalidar");
-  var modalExclusao = document.getElementById("confirmarExclusao");
-  var cancelarExclusao = document.getElementById("cancelarExclusao");
-  var confirmarExclusao = document.getElementById("confirmarExclusaoBtn");
 
-  if (botaoInvalidar && modalExclusao) {
+  // Confirmação única do site: <form data-confirmar="Texto" data-confirmar-titulo="Título" data-confirmar-botao="Sim, excluir">.
+  // Ao enviar, abre o modal do site; só envia de verdade depois do "Sim".
+  var formsConfirmar = document.querySelectorAll("form[data-confirmar]");
+  if (formsConfirmar.length) {
+    var dialogo = document.createElement("dialog");
+    dialogo.className = "modal-confirmacao";
+    var tituloDialogo = document.createElement("h2");
+    var textoDialogo = document.createElement("p");
+    var acoesDialogo = document.createElement("div");
+    acoesDialogo.className = "acoes-modal";
+    var botaoCancelar = document.createElement("button");
+    botaoCancelar.type = "button";
+    botaoCancelar.className = "btn-modal-cancelar";
+    botaoCancelar.textContent = "Cancelar";
+    var botaoConfirmar = document.createElement("button");
+    botaoConfirmar.type = "button";
+    botaoConfirmar.className = "btn-modal-confirmar";
+    botaoConfirmar.textContent = "Sim, excluir";
+    acoesDialogo.appendChild(botaoCancelar);
+    acoesDialogo.appendChild(botaoConfirmar);
+    dialogo.appendChild(tituloDialogo);
+    dialogo.appendChild(textoDialogo);
+    dialogo.appendChild(acoesDialogo);
+    document.body.appendChild(dialogo);
 
-    botaoInvalidar.addEventListener("click", function (event) {
-      event.preventDefault();
-      modalExclusao.showModal();
+    var formPendente = null;
+
+    formsConfirmar.forEach(function (form) {
+      form.addEventListener("submit", function (event) {
+        if (form.hasAttribute("data-confirmado")) return;   // já confirmado: deixa enviar
+        event.preventDefault();
+        formPendente = form;
+        tituloDialogo.textContent = form.getAttribute("data-confirmar-titulo") || "Tem certeza?";
+        textoDialogo.textContent = form.getAttribute("data-confirmar");
+        botaoConfirmar.textContent = form.getAttribute("data-confirmar-botao") || "Sim, excluir";
+        dialogo.showModal();
+      });
     });
 
-    cancelarExclusao.addEventListener("click", function () {
-      modalExclusao.close();
+    botaoCancelar.addEventListener("click", function () {
+      formPendente = null;
+      dialogo.close();
     });
 
-    confirmarExclusao.addEventListener("click", function () {
-      modalExclusao.close();
-
-      // Envia o formulário com a ação de invalidar
-      botaoInvalidar.form.requestSubmit(botaoInvalidar);
+    botaoConfirmar.addEventListener("click", function () {
+      var form = formPendente;
+      formPendente = null;
+      dialogo.close();
+      if (!form) return;
+      form.setAttribute("data-confirmado", "");   // evita pedir a confirmação de novo
+      form.requestSubmit();
     });
   }
 })();

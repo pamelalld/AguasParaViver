@@ -1,433 +1,56 @@
-import os
-import json
-from functools import wraps
-from flask import Flask, render_template, request, url_for, redirect, flash, session, abort, send_from_directory, current_app
+"""Ponto de entrada da aplicação. O gunicorn carrega `app:app` (ver Dockerfile).
 
-from extensions import db
-from sqlalchemy.sql import func
+As rotas ficam na pasta `rotas/`, uma por assunto (blueprints)."""
+from dotenv import load_dotenv
+from flask import Flask, session
+from werkzeug.middleware.proxy_fix import ProxyFix
 
-import logging as log
-from werkzeug.utils import secure_filename, safe_join
-
-from dao.nascente.createNascente import inserirNascente
-from dao.nascente.updateNascente import atualizarNascente
-from dao.nascente.readNascente import listarNascentes,listarNascentesValidas, listarNascentesPendentes, buscarNascentePorId
-
-from dao.usuario.createUsuario import inserirUsuario
-
-from dao.visitaNascente.createVisita import criarVisita
-from dao.visitaNascente.readVisita import listarVisitasNascente
-
-from dao.documentoNascente.createDocumento import criarDocumento
-from dao.documentoNascente.deleteDocumento import excluirDocumento
-from dao.documentoNascente.readDocumento import buscarDocumentoPorId, buscarDocumentosNascente
-
-from models.nascente import Nascente
-from models.usuario import Usuario
-from models.visitaNascente import VisitaNascente
-from models.documentoNascente import DocumentoNascente
-
+from config import carregarConfig
+from extensions import db, mail
 from seed import criarUsuariosPadrao
+from utils.csrf import tokenCsrf
+
+# Os models precisam ser importados antes do create_all() para as tabelas serem criadas.
+import models.nascente  # noqa: F401
+import models.usuario  # noqa: F401
+import models.visitaNascente  # noqa: F401
+import models.documentoNascente  # noqa: F401
+
+from rotas import registrarRotas
 
 
-basedir = os.path.abspath(os.path.dirname(__file__))
-
-app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "super secret key")
-app.config['SQLALCHEMY_DATABASE_URI'] = ('sqlite:///' + os.path.join(basedir, 'database.db'))
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-
-db.init_app(app)
-
-
-def login_obrigatorio(rota):
-    @wraps(rota)
-    def decorada(*args, **kwargs):
-        if not session.get("usuario"):
-            flash("Faça login para acessar esta página.", "error")
-            return redirect("/login")
-
-        return rota(*args, **kwargs)
-
-    return decorada
-
-
-def admin_obrigatorio(rota):
-    @wraps(rota)
-    def decorada(*args, **kwargs):
-        if not session.get("usuario"):
-            flash("Faça login para acessar esta página.", "error")
-            return redirect("/login")
-
-        if session.get("tipoUsuario") != "ADMINISTRADOR":
-            flash("Acesso restrito a administradores.", "error")
-            return redirect("/mapa")
-
-        return rota(*args, **kwargs)
-
-    return decorada
-
-
-@app.context_processor
 def injetar_dados_usuario():
     return {
         "usuario_logado": session.get("usuario"),
         "tipo_usuario": session.get("tipoUsuario"),
         "is_admin": session.get("tipoUsuario") == "ADMINISTRADOR",
+        "csrf_token": tokenCsrf,   # nos templates: {{ csrf_token() }} (veja utils/csrf.py)
     }
 
 
-#Rotas de login, logout e cadastro de usuario
+def criarApp():
+    load_dotenv()
 
-@app.route("/login", methods=["GET", "POST"])
-def login():
+    app = Flask(__name__)
+    app.config.update(carregarConfig())   # lê o .env (veja config.py)
 
-    if request.method == "POST":
+    # Atrás de um proxy/HTTPS (ex.: nginx) é preciso confiar nos cabeçalhos X-Forwarded-* (TRUST_PROXY=1).
+    proxies = app.config["PROXY_CONFIAVEIS"]
+    if proxies:
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=proxies, x_proto=proxies, x_host=proxies)
 
-        email = request.form["email"]
-        senha = request.form["password"]
-        tipoUsuario = request.form["tipoUsuario"]
+    db.init_app(app)
+    mail.init_app(app)
 
-        usuario = Usuario.query.filter_by(
-            email=email,
-            tipoUsuario=tipoUsuario
-        ).first()
-
-        if usuario and usuario.senha == senha:
-
-            session["usuario"] = usuario.nomeUsuario
-            session["tipoUsuario"] = usuario.tipoUsuario
-
-            return redirect("/")
-
-        flash("Usuário não encontrado.", "error")
-
-    return render_template("login.html")
-
-@app.route("/logout")
-def logout():
-    session.clear()
-    return redirect("/")
-
-@app.route("/register", methods=["GET", "POST"])
-def register():
-
-    if request.method == "POST":
-
-        nomeUsuario = request.form["nomeUsuario"]
-        email = request.form["email"]
-        senha = request.form["senha"]
-
-        usuarioExistente = Usuario.query.filter_by(email=email).first()
-
-        if usuarioExistente:
-            flash("E-mail já cadastrado.", "error")
-            return redirect("/register")
-
-        usuario = Usuario(nomeUsuario=nomeUsuario, senha=senha, email=email, tipoUsuario="MEMBRO")
-
-        resultado = inserirUsuario(usuario)
-
-        if "erro" in resultado:
-            flash("Erro ao realizar cadastro.", "error")
-            return redirect("/register")
-
-        flash("Cadastro realizado com sucesso!", "success")
-        return redirect("/login")
-
-    return render_template("register.html")
-
-
-
-#rotas de Visualização e cadastro de mapas
-
-@app.route("/")
-def mainPage():
-    listaNascentesValidas = []
-    listaNascentesValidas = listarNascentes()
-
-    log.info(f"{listaNascentesValidas}")
-
-    return render_template(
-        "nascentes.html",
-        nascentes=listaNascentesValidas
-    )
-
-@app.route("/mapa")
-def mapa():
-
-    nascentes = listarNascentes()
-
-    nascentesMapa = [
-        {
-            "id": nascente.id,
-            "endereco": nascente.endereco,
-            "latitude": nascente.latitude,
-            "longitude": nascente.longitude,
-            "descricao": nascente.descricao,
-            "imagem": url_for("static", filename="uploads/" + nascente.imagem),
-            "status": nascente.status,
-        }
-        for nascente in nascentes
-    ]
-
-    nascentesJSON = json.dumps(nascentesMapa).replace("<", "\\u003c")
-
-    return render_template("mapa.html", nascentesJSON=nascentesJSON)
-
-@app.route("/mapa/registrar", methods=["GET","POST"])
-@login_obrigatorio
-def cadastrarNascente():
-
-    if request.method == "POST":
-
-        endereco = request.form["endereco"]
-        latitude = request.form["latitude"]
-        longitude = request.form["longitude"]
-        imagem = request.files["imagem"]
-        descricao = request.form["descricao"]
-        status = "PENDENTE"
-
-        nomeImagem = secure_filename(imagem.filename)
-        caminhoImagem = os.path.join("uploads", nomeImagem)
-        imagem.save(os.path.join(app.static_folder, caminhoImagem))
-
-        log.info(f"{nomeImagem}")
-        log.info(f"{caminhoImagem}")
-
-        nascente = Nascente(endereco,latitude,longitude,nomeImagem,descricao,status)
-
-        log.info(f"{inserirNascente(nascente)}")
-        flash("Nascente cadastrada com sucesso!", "success")
-
-        return redirect("/")
-
-
-    return render_template("cadastrarNascente.html")
-
-
-#Rota de redirecionamento edita ou historico nascente
-
-@app.route("/dashboard/nascentes/<int:id>")
-@admin_obrigatorio
-def detalhesNascente(id):
-
-    nascente = buscarNascentePorId(id)
-
-    return render_template("detalhesNascente.html",nascente=nascente)
-
-
-#Rotas de Visualização e edição de nascentes
-
-@app.route("/dashboard/nascentes")
-@admin_obrigatorio
-def dashboardNascentes():
-
-    nascentesPendentes = listarNascentesPendentes()
-    nascentesAprovadas = listarNascentesValidas()
-
-    return render_template("dashboardNascentes.html", nascentesPendentes=nascentesPendentes, nascentesAprovadas=nascentesAprovadas)
-
-@app.route("/dashboard/nascentes/<int:id>/editar", methods=["GET", "POST"])
-@admin_obrigatorio
-def editarNascente(id):
-
-    nascente = Nascente.query.get(id)
-
-    if not nascente:
-        flash("Nascente não encontrada.", "error")
-        return redirect("/dashboard/nascentes")
-
-    if request.method == "POST":
-
-        descricao = request.form["descricao"]
-        acao = request.form["acao"]
-
-        endereco = request.form.get("endereco", nascente.endereco).strip()
-
-        try:
-            latitude = float(request.form.get("latitude", nascente.latitude))
-            longitude = float(request.form.get("longitude", nascente.longitude))
-        except (TypeError, ValueError):
-            flash("Latitude e longitude inválidas.", "error")
-            return redirect(f"/dashboard/nascentes/{id}/editar")
-
-        imagem = request.files.get("imagem")
-
-        nomeImagem = None
-
-        if imagem and imagem.filename:
-
-            nomeImagem = secure_filename(imagem.filename)
-            caminhoImagem = os.path.join("uploads",nomeImagem)
-
-            imagem.save(os.path.join(app.static_folder, caminhoImagem))
-
-
-
-        if acao == "invalidar":
-            db.session.delete(nascente)
-            db.session.commit()
-
-            flash("Nascente excluída com sucesso!", "success")
-            return redirect("/dashboard/nascentes")
-
-        elif acao == "validar":
-            status = "APROVADA"
-
-        else:
-            status = nascente.status
-
-        resultado = atualizarNascente(
-            id,
-            nomeImagem,
-            descricao,
-            status,
-            endereco,
-            latitude,
-            longitude
-        )
-
-
-        if "erro" in resultado:
-            flash("Erro ao atualizar nascente.", "error")
-
-            return redirect(f"/dashboard/nascentes/{id}/editar")
-
-
-        visita = VisitaNascente(idNascente=id,imagem=nomeImagem if nomeImagem else nascente.imagem,descricao=descricao)
-
-        log.info(criarVisita(visita))
-        flash("Visita registrada com sucesso", "success")
-
-        return redirect("/dashboard/nascentes")
-
-
-    return render_template("editarNascente.html", nascente=nascente)
-
-#Rota de visualização do historico de uma anscente
-
-@app.route("/dashboard/nascentes/<int:id>/historico")
-@admin_obrigatorio
-def historicoNascente(id):
-
-    visitas = listarVisitasNascente(id)
-
-    nascente = buscarNascentePorId(id)
-
-    return render_template("historicoVisitas.html",nascente=nascente,visitas=visitas)
-
-
-
-#busca os documentos da nascente
-@app.route("/nascentes/<int:nascente_id>/documentos", methods=["GET"])
-@admin_obrigatorio
-def documentosNascente(nascente_id):
-    nascente = db.session.get(Nascente, nascente_id)
-
-    if nascente is None:
-        abort(404)
-
-    resultado = buscarDocumentosNascente(nascente_id)
-
-    if "erro" in resultado:
-        abort(500)
-
-    documentos = resultado["documentos"]
-
-    return render_template("documentosNascente.html",nascente=nascente,documentos=documentos)
-
-
-#rota que exibe o documento
-@app.route("/nascentes/<int:nascente_id>/documentos/<int:documento_id>", methods=["GET"])
-@admin_obrigatorio
-def abrirDocumento(nascente_id, documento_id):
-    resultado = buscarDocumentoPorId(documento_id)
-
-    if "erro" in resultado:
-        abort(404)
-
-    documento = resultado["documento"]
-
-    diretorio = os.path.join(current_app.static_folder, "uploads", "documentos")
-
-    caminho = safe_join(diretorio, documento.caminho)
-
-    if caminho is None or not os.path.isfile(caminho):
-        abort(404)
-
-    return send_from_directory(diretorio, documento.caminho, mimetype="application/pdf", as_attachment=False)
-
-
-
-#Rota para excluir um documento da nascente
-@app.route("/nascentes/<int:nascente_id>/documentos/<int:documento_id>/excluir", methods=["POST"])
-@admin_obrigatorio
-def removerDocumento(nascente_id,documento_id):
-
-    resultado = buscarDocumentoPorId(documento_id)
-
-    if "erro" in resultado:
-        abort(404)
-
-    documento = resultado["documento"]
-
-    nascente_id = documento.nascente_id
-
-    diretorio = os.path.join(current_app.static_folder, "uploads", "documentos")
-
-    caminho = safe_join(diretorio, documento.caminho)
-
-    if caminho is None or not os.path.isfile(caminho):
-        flash("O arquivo PDF não foi encontrado no sistema.")
-        return redirect(url_for("documentosNascente", nascente_id=nascente_id))
-
-    resultado_exclusao = excluirDocumento(documento_id)
-
-    if "erro" in resultado_exclusao:
-        flash("Não foi possível excluir o documento.")
-        return redirect(url_for("documentosNascente", nascente_id=nascente_id))
-
-    os.remove(caminho)
-
-    flash("Documento excluído com sucesso!")
-
-    return redirect(url_for("documentosNascente", nascente_id=nascente_id))
-
-
-
-#adicionar um documento a nascente
-@app.route("/nascentes/<int:nascente_id>/documentos/adicionar", methods=["POST"])
-@admin_obrigatorio
-def adicionarDocumento(nascente_id):
-    arquivo = request.files["documentos"]
-
-    nome = secure_filename(arquivo.filename)
-
-    diretorio = os.path.join(current_app.static_folder, "uploads", "documentos")
-
-    os.makedirs(diretorio, exist_ok=True)
-
-    caminho = os.path.join(diretorio, nome)
-    arquivo.save(caminho)
-
-    documento = DocumentoNascente(nome=nome,caminho=nome,nascente_id=nascente_id)
-
-    resultado = criarDocumento(documento)
-
-    if "erro" in resultado:
-        if os.path.isfile(caminho):
-            os.remove(caminho)
-        abort(500)
-
-    return redirect(url_for("documentosNascente", nascente_id=nascente_id))
-
-
-
-if __name__ == "__main__":
+    app.context_processor(injetar_dados_usuario)
+    registrarRotas(app)
 
     with app.app_context():
         db.create_all()
-        criarUsuariosPadrao()
+        if app.config["CRIAR_USUARIOS_PADRAO"]:
+            criarUsuariosPadrao()
 
-    app.run(debug=True)
+    return app
+
+
+app = criarApp()

@@ -1,5 +1,6 @@
 from extensions import db
 from models.usuario import Usuario
+from werkzeug.security import generate_password_hash
 
 
 USUARIOS_PADRAO = (
@@ -19,6 +20,11 @@ USUARIOS_PADRAO = (
 
 
 def criarUsuariosPadrao():
+    """Cria os usuários padrão que ainda NÃO existem e devolve a lista dos e-mails criados.
+
+    Quem já existe nunca é alterado: assim uma senha trocada (ou recuperada por e-mail)
+    não volta para o valor padrão a cada reinício do site.
+    """
     criados = []
 
     for dados in USUARIOS_PADRAO:
@@ -27,7 +33,7 @@ def criarUsuariosPadrao():
 
         usuario = Usuario(
             dados["nomeUsuario"],
-            dados["senha"],
+            generate_password_hash(dados["senha"]),
             dados["email"],
             dados["tipoUsuario"],
         )

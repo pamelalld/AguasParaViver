@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone, pin %}
+
+{% block titulo %}Mapa de nascentes{% endblock %}
+{% block classe_body %}pagina-mapa{% endblock %}
+{% block avisos %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block head %}
+    <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+{% endblock %}
+
+{% block conteudo %}
+    <div id="mapa" role="application" aria-label="Mapa de nascentes de Pará de Minas"></div>
+
+    <button type="button" id="btnCadastrar" class="btn btn-azul mapa-btn-cadastrar">Cadastrar nascente</button>
+    <div id="mensagemCadastro" class="mapa-aviso" role="status" hidden></div>
+
+    <button type="button" id="btnLegenda" class="mapa-info" aria-expanded="false" aria-controls="legenda" aria-label="Legenda do mapa">
+        {{ icone('info') }}
+    </button>
+
+    <aside id="legenda" class="legenda" hidden>
+        <h2>Legenda de cores</h2>
+        <ul>
+            <li>{{ pin('#4cc23b') }} Nascente aprovada</li>
+            <li>{{ pin('#f5c518') }} Aguardando validação</li>
+            <li><span class="ponto-usuario"></span> Sua localização</li>
+        </ul>
+    </aside>
+
+    <dialog id="tutorial" class="modal" aria-labelledby="tutorialTitulo">
+        <h2 id="tutorialTitulo">Para cadastrar uma nascente:</h2>
+        <ol>
+            <li>Clique no ponto do mapa onde a nascente está localizada.</li>
+            <li>Um marcador será colocado no local escolhido. Clique nele para continuar.</li>
+            <li>Informe o endereço, envie uma foto e descreva a nascente.</li>
+            <li>Pronto! Sua nascente será analisada pela equipe antes de aparecer no mapa.</li>
+        </ol>
+        <div class="modal-rodape">
+            <button type="button" id="fecharTutorial" class="btn btn-azul">Fechar</button>
+        </div>
+    </dialog>
+{% endblock %}
+
+{% block scripts %}
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <script>
+        const NASCENTES = {{ nascentesJSON | safe }};
+        const IS_ADMIN = {{ 'true' if session.get('tipoUsuario') == 'ADMINISTRADOR' else 'false' }};
+        const LOGADO = {{ 'true' if session.get('usuario') else 'false' }};
+        const URL_LOGIN = {{ url_for('autenticacao.login') | tojson }};
+        const URL_CADASTRAR_NASCENTE = {{ url_for('nascentes.nova') | tojson }};
+        const URL_EDITAR_NASCENTE = {{ url_for('admin.editar', nascente_id=0) | tojson }};  // o "0" é trocado pelo id da nascente
+        const URL_IMAGENS = {{ url_for('static', filename='uploads/imagens/') | tojson }};
+
+        const PARA_DE_MINAS = { lat: -19.857, lng: -44.601 };
+        const MAX_BOUNDS = [
+            [-44.70, -19.94],
+            [-44.50, -19.78]
+        ];
+
+        function dentroDeParaDeMinas(lat, lng) {
+            return lng >= MAX_BOUNDS[0][0] && lng <= MAX_BOUNDS[1][0]
+                && lat >= MAX_BOUNDS[0][1] && lat <= MAX_BOUNDS[1][1];
+        }
+
+        const CORES_STATUS = { APROVADA: '#4cc23b', PENDENTE: '#f5c518'};
+        const ROTULOS_STATUS = { APROVADA: 'Aprovada', PENDENTE: 'Pendente'};
+
+        const map = new maplibregl.Map({
+            container: 'mapa',
+            style: 'https://tiles.openfreemap.org/styles/bright',
+            center: [PARA_DE_MINAS.lng, PARA_DE_MINAS.lat],
+            zoom: 13,
+            maxBounds: MAX_BOUNDS,
+            maxBoundsViscosity: 1.0,
+            minZoom: 11,
+            maxZoom: 17
+        });
+        map.addControl(new maplibregl.NavigationControl(), 'bottom-right');
+
+        /* ---------- Localização do usuário (com cache) ---------- */
+        const CHAVE_CACHE_LOCALIZACAO = 'mapaLocalizacaoUsuario';
+
+        function obterLocalizacaoCacheada() {
+            try {
+                const bruto = localStorage.getItem(CHAVE_CACHE_LOCALIZACAO);
+                if (!bruto) return null;
+                const dados = JSON.parse(bruto);
+                if (typeof dados.lat === 'number' && typeof dados.lng === 'number') {
+                    return dados;
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function mostrarAvisoMapa(texto) {
+            const caixa = document.getElementById('mensagemCadastro');
+            caixa.textContent = texto;
+            caixa.hidden = false;
+        }
+
+        function aplicarLocalizacao(lat, lng) {
+            if (!dentroDeParaDeMinas(lat, lng)) {
+                mostrarAvisoMapa('Sua localização está fora de Pará de Minas. O mapa está restrito ao município.');
+                return;
+            }
+            const el = document.createElement('div');
+            el.className = 'marcador-usuario';
+            el.title = 'Sua localização';
+            new maplibregl.Marker({ element: el })
+                .setLngLat([lng, lat])
+                .addTo(map);
+            map.flyTo({ center: [lng, lat] });
+        }
+
+        function iniciarLocalizacaoUsuario() {
+            const cache = obterLocalizacaoCacheada();
+            if (cache) {
+                if (dentroDeParaDeMinas(cache.lat, cache.lng)) {
+                    aplicarLocalizacao(cache.lat, cache.lng);
+                } else {
+                    localStorage.removeItem(CHAVE_CACHE_LOCALIZACAO);
+                    mostrarAvisoMapa('Sua localização está fora de Pará de Minas. O mapa está restrito ao município.');
+                }
+                return;
+            }
+            if (!navigator.geolocation) return;
+            navigator.geolocation.getCurrentPosition(
+                function (pos) {
+                    const lat = pos.coords.latitude;
+                    const lng = pos.coords.longitude;
+                    if (!dentroDeParaDeMinas(lat, lng)) {
+                        mostrarAvisoMapa('Sua localização está fora de Pará de Minas. O mapa está restrito ao município.');
+                        return;
+                    }
+                    localStorage.setItem(CHAVE_CACHE_LOCALIZACAO, JSON.stringify({ lat: lat, lng: lng }));
+                    aplicarLocalizacao(lat, lng);
+                },
+                function () {
+                    // Permissão negada/indisponível: nada é salvo em cache,
+                    // então na próxima recarga da página o navegador será consultado novamente.
+                },
+                { enableHighAccuracy: false, timeout: 10000, maximumAge: 0 }
+            );
+        }
+        iniciarLocalizacaoUsuario();
+
+        /* ---------- Marcadores e popups das nascentes ---------- */
+        function escapeHTML(valor) {
+            const div = document.createElement('div');
+            div.textContent = valor == null ? '' : String(valor);
+            return div.innerHTML;
+        }
+
+        function pinSVG(cor) {
+            return '<svg viewBox="0 0 24 32" aria-hidden="true" focusable="false">' +
+                '<path d="M12 1C5.9 1 1 5.8 1 11.8 1 20 12 31 12 31s11-11 11-19.2C23 5.8 18.1 1 12 1z" fill="' + cor + '" stroke="#fff" stroke-width="1.6"/>' +
+                '<circle cx="12" cy="11.8" r="4.3" fill="#fff" fill-opacity=".92"/></svg>';
+        }
+
+        function buildPopupHTML(nascente) {
+            const googleMapsURL = `https://www.google.com/maps/search/?api=1&query=${nascente.latitude},${nascente.longitude}`;
+            const status = String(nascente.status || '').toUpperCase();
+            const imagem = nascente.imagem
+                ? `<img src="${URL_IMAGENS}${encodeURIComponent(nascente.imagem)}" alt="Imagem da nascente" onerror="this.style.display='none'" />`
+                : '';
+            const descricao = nascente.descricao
+                ? `<span class="descricao">${escapeHTML(nascente.descricao)}</span>`
+                : '';
+            const selo = ROTULOS_STATUS[status]
+                ? `<span class="selo selo-${status.toLowerCase()}">${ROTULOS_STATUS[status]}</span>`
+                : '';
+            const editar = IS_ADMIN
+                ? `<a class="btn btn-azul btn-pequeno" href="${URL_EDITAR_NASCENTE.replace('/0/', '/' + encodeURIComponent(nascente.id) + '/')}">Editar</a>`
+                : '';
+            return `
+            <div class="popup">
+                ${imagem}
+                <strong>${escapeHTML(nascente.endereco)}</strong>
+                ${selo}
+                ${descricao}
+                <div class="popup-acoes">
+                    ${editar}
+                    <a class="btn btn-verde btn-pequeno" href="${googleMapsURL}" target="_blank" rel="noopener noreferrer">Abrir no Google Maps</a>
+                </div>
+            </div>`;
+        }
+
+        NASCENTES.forEach(function (nascente) {
+            const cor = CORES_STATUS[String(nascente.status || '').toUpperCase()] || '#4aa3df';
+            const el = document.createElement('div');
+            el.className = 'marcador-pin';
+            el.title = nascente.endereco;
+            el.innerHTML = pinSVG(cor);
+            new maplibregl.Marker({ element: el, anchor: 'bottom' })
+                .setLngLat([nascente.longitude, nascente.latitude])
+                .setPopup(new maplibregl.Popup({ maxWidth: '320px', offset: 38 }).setHTML(buildPopupHTML(nascente)))
+                .addTo(map);
+        });
+
+        /* ---------- Legenda ---------- */
+        const btnLegenda = document.getElementById('btnLegenda');
+        const legenda = document.getElementById('legenda');
+        btnLegenda.addEventListener('click', function () {
+            const abrir = legenda.hidden;
+            legenda.hidden = !abrir;
+            btnLegenda.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+        });
+
+        /* ---------- Cadastro de nascente (tutorial + clique no mapa) ---------- */
+        let modoCadastro = false;
+        let marcadorCadastro = null;
+
+        const btnCadastrar = document.getElementById('btnCadastrar');
+        const mensagemCadastro = document.getElementById('mensagemCadastro');
+        const tutorial = document.getElementById('tutorial');
+
+        function iniciarModoCadastro() {
+            modoCadastro = true;
+            mensagemCadastro.hidden = false;
+            mensagemCadastro.textContent = 'Clique no mapa para escolher a localização da nascente.';
+            btnCadastrar.disabled = true;
+        }
+
+        btnCadastrar.addEventListener('click', function () {
+            if (!LOGADO) {
+                window.location.href = URL_LOGIN;
+                return;
+            }
+            if (typeof tutorial.showModal === 'function') {
+                tutorial.showModal();
+            } else {
+                iniciarModoCadastro();
+            }
+        });
+
+        document.getElementById('fecharTutorial').addEventListener('click', function () {
+            tutorial.close();
+            iniciarModoCadastro();
+        });
+
+        map.on('click', function (e) {
+            if (!modoCadastro) {
+                return;
+            }
+
+            const latitude = e.lngLat.lat;
+            const longitude = e.lngLat.lng;
+
+            if (!dentroDeParaDeMinas(latitude, longitude)) {
+                mensagemCadastro.textContent = 'Escolha um ponto dentro de Pará de Minas.';
+                mensagemCadastro.hidden = false;
+                return;
+            }
+
+            if (marcadorCadastro) {
+                marcadorCadastro.remove();
+            }
+
+            const el = document.createElement('div');
+            el.className = 'marcador-pin';
+            el.title = 'Clique para cadastrar a nascente neste local';
+            el.innerHTML = pinSVG('#004aad');
+
+            marcadorCadastro = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+                .setLngLat([longitude, latitude])
+                .addTo(map);
+
+            mensagemCadastro.textContent = 'Localização selecionada. Clique no marcador para cadastrar.';
+
+            el.addEventListener('click', function () {
+                window.location.href = `${URL_CADASTRAR_NASCENTE}?latitude=${latitude}&longitude=${longitude}`;
+            });
+        });
+    </script>
+{% endblock %}
